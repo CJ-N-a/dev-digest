@@ -26,7 +26,6 @@ const VersionParams = z.object({
  *   GET    /agents/:id/versions/:version → one config snapshot
  *   GET    /agents/:id/skills       → AgentSkillItem[] (ordered, with per-agent flag)
  *   PUT    /agents/:id/skills       → replace the ordered set (SetAgentSkills), one tx
- *   POST   /agents/:id/skills       → legacy: set/reorder linked skills OR link one
  *   GET    /agents/:id/models       → dynamic model list for the agent's provider
  *   GET    /providers/:id/models    → dynamic model list for a provider (editor)
  */
@@ -56,17 +55,6 @@ const UpdateAgentBody = z.object({
   repo_intel: z.boolean().optional(),
   enabled: z.boolean().optional(),
 });
-
-/** Either set the whole ordered set (`skill_ids`) or link one (`skill_id`). */
-const SetSkillsBody = z
-  .object({
-    skill_ids: z.array(z.string().uuid()).optional(),
-    skill_id: z.string().uuid().optional(),
-    order: z.number().int().optional(),
-  })
-  .refine((b) => b.skill_ids !== undefined || b.skill_id !== undefined, {
-    message: 'Provide skill_ids (set/reorder) or skill_id (link one)',
-  });
 
 export default async function agentsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
@@ -158,21 +146,6 @@ export default async function agentsRoutes(appBase: FastifyInstance) {
       const items = await service.replaceSkills(workspaceId, req.params.id, req.body.items);
       if (!items) throw new NotFoundError('Agent not found');
       return items;
-    },
-  );
-
-  app.post(
-    '/agents/:id/skills',
-    { schema: { params: IdParams, body: SetSkillsBody } },
-    async (req) => {
-      const { workspaceId } = await getContext(app.container, req);
-      const body = req.body;
-      const links =
-        body.skill_ids !== undefined
-          ? await service.setSkills(workspaceId, req.params.id, body.skill_ids)
-          : await service.linkSkill(workspaceId, req.params.id, body.skill_id!, body.order);
-      if (!links) throw new NotFoundError('Agent not found');
-      return links;
     },
   );
 
