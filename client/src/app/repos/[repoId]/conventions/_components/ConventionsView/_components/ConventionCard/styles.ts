@@ -1,0 +1,73 @@
+import type { CSSProperties } from "react";
+import type { ConventionStatus } from "@devdigest/shared";
+
+/** Co-located styles for ConventionCard (matches the homework mock). */
+export const s = {
+  card: (status: ConventionStatus): CSSProperties => ({
+    border: "1px solid " + (status === "accepted" ? "var(--ok)" : "var(--border)"),
+    background: "var(--bg-surface)",
+    borderRadius: 10,
+    padding: "18px 22px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    opacity: status === "rejected" ? 0.55 : 1,
+    transition: "opacity .12s, border-color .12s",
+  }),
+  top: { display: "flex", gap: 16, alignItems: "flex-start" } satisfies CSSProperties,
+  ruleCol: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  ruleRow: { display: "flex", gap: 8, alignItems: "flex-start" } satisfies CSSProperties,
+  rule: { fontSize: 15, fontWeight: 600, lineHeight: 1.45, flex: 1 } satisfies CSSProperties,
+  editBtn: {
+    background: "transparent",
+    border: "none",
+    color: "var(--text-muted)",
+    cursor: "pointer",
+    padding: 2,
+    flexShrink: 0,
+  } satisfies CSSProperties,
+  tags: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } satisfies CSSProperties,
+  actions: { display: "flex", gap: 8, flexShrink: 0 } satisfies CSSProperties,
+  select: { marginLeft: 6, fontSize: 13 } satisfies CSSProperties,
+  rejectActive: { color: "var(--crit)", borderColor: "var(--crit)" } satisfies CSSProperties,
+  editActions: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 6 } satisfies CSSProperties,
+  evidence: {
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    background: "var(--bg-primary)",
+    overflow: "hidden",
+  } satisfies CSSProperties,
+  evidenceHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "8px 14px",
+    borderBottom: "1px solid var(--border)",
+    fontSize: 13,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  evidenceLink: { color: "inherit", textDecoration: "none" } satisfies CSSProperties,
+  snippet: {
+    margin: 0,
+    padding: "12px 14px",
+    fontSize: 13,
+    lineHeight: 1.6,
+    whiteSpace: "pre",
+    overflowX: "auto",
+  } satisfies CSSProperties,
+  confRow: { display: "flex", alignItems: "center", gap: 12 } satisfies CSSProperties,
+  confTrack: {
+    width: 210,
+    height: 6,
+    borderRadius: 99,
+    background: "var(--bg-hover)",
+    overflow: "hidden",
+  } satisfies CSSProperties,
+  confFill: (pct: number): CSSProperties => ({
+    width: `${pct}%`,
+    height: "100%",
+    background: "var(--accent)",
+    borderRadius: 99,
+  }),
+  confLabel: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
+};

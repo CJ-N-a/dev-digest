@@ -7,6 +7,7 @@
  *  - contracts/knowledge  Conformance, Onboarding, EvalRun/EvalCase, MemoryItem,
  *                         Skill/CommunitySkill, ConventionCandidate, Agent
  *  - contracts/skills    SkillInput/Patch, versions, stats, import preview (M2)
+ *  - contracts/conventions  ConventionItem/List/Patch, extraction + skill draft (M3)
  *  - contracts/trace      RunTrace, RunEvent, RunLogLine (single-document trace)
  *  - contracts/platform   Settings, ConnTestResult, Repo, PrMeta/PrDetail, SpecFile, …
  *  - adapters             adapter interfaces + ModelInfo
@@ -26,4 +27,5 @@ export * from './contracts/eval-ci.js';
 export * from './contracts/observability.js';
 export * from './contracts/productionize.js';
 export * from './contracts/skills.js';
+export * from './contracts/conventions.js';
 export * from './adapters.js';

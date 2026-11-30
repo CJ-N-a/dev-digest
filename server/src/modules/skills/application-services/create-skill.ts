@@ -13,6 +13,8 @@ export interface CreateSkillOptions {
   source?: SkillSource;
   /** Note of v1; defaults to "Initial version". */
   message?: string;
+  /** Stored on the skill row (e.g. conventions evidence paths). */
+  evidenceFiles?: string[];
 }
 
 /** Create = skill row + v1 snapshot, in one transaction. */
@@ -40,6 +42,7 @@ export class CreateSkill {
           body: input.body,
           source: opts.source ?? 'manual',
           enabled: input.enabled ?? true,
+          evidenceFiles: opts.evidenceFiles ?? null,
         },
         tx,
       );
