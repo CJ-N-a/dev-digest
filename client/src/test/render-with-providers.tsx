@@ -1,5 +1,5 @@
 /* Test helper: render with a fresh React Query client, the toast provider and
-   the skills + agents i18n namespaces. Pair with `vi.mock("@/lib/api")` to
+   the skills + agents + conventions i18n namespaces. Pair with `vi.mock("@/lib/api")` to
    assert request payloads through the real hooks. */
 import React from "react";
 import { render } from "@testing-library/react";
@@ -8,12 +8,13 @@ import { NextIntlClientProvider } from "next-intl";
 import { ToastProvider } from "@/lib/toast";
 import skills from "../../messages/en/skills.json";
 import agents from "../../messages/en/agents.json";
+import conventions from "../../messages/en/conventions.json";
 
 export function renderWithProviders(ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>
-      <NextIntlClientProvider locale="en" messages={{ skills, agents }}>
+      <NextIntlClientProvider locale="en" messages={{ skills, agents, conventions }}>
         <ToastProvider>{children}</ToastProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>

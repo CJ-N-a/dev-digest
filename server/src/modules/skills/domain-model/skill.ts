@@ -28,6 +28,8 @@ export interface NewSkill extends SkillContent {
   workspaceId: string;
   source: SkillSource;
   enabled: boolean;
+  /** Repo files the skill was derived from (extracted skills); null otherwise. */
+  evidenceFiles?: string[] | null;
 }
 
 /** One `skill_versions` row. name/description/type are null for pre-M2 rows. */
