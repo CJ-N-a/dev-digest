@@ -36,7 +36,7 @@ export type SkillPatch = z.infer<typeof SkillPatch>;
 export const SkillSummary = z.object({
   agents_count: z.number().int(),
   /** 0..1, null when there were no runs. */
-  pull_rate: z.number().nullable(),
+  pull_frequency: z.number().nullable(),
   /** 0..1, null when no finding was accepted/dismissed. */
   accept_rate: z.number().nullable(),
 });

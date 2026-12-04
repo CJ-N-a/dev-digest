@@ -27,7 +27,7 @@ export const toSkillDto = (s: Skill): SkillDto => ({
 
 const toSummaryDto = (s: SkillSummaryValues) => ({
   agents_count: s.agentsCount,
-  pull_rate: s.pullRate,
+  pull_frequency: s.pullRate,
   accept_rate: s.acceptRate,
 });
 

@@ -99,7 +99,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
   });
 
   app.get(
-    '/skills/:id/stats',
+    '/skills/:id/statistics',
     { schema: { params: IdParams, response: { 200: SkillStats } } },
     async (req) => {
       const ctx = await getContext(app.container, req);
