@@ -65,7 +65,30 @@
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
     "filesCount": "{count} files",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "testsLabel": "Tests",
+    "docsLabel": "Docs",
+    "coreDescription": "Business logic — read this first",
+    "testsDescription": "Tests that cover the change",
+    "wiringDescription": "Config, manifests, barrels and CI",
+    "docsDescription": "Documentation",
+    "boilerplateDescription": "Lockfiles, generated and build output",
+    "reviewerOrdered": "Reviewer-ordered diff",
+    "filesChanged": "Files changed",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "orderToggle": "Diff order",
+    "noReviewYet": "No review yet — run a review to see findings in the diff",
+    "outsideDiff": "Findings outside the diff",
+    "groupFindingFiles": "{count} files with findings",
+    "fileHasFindings": "Has review findings",
+    "showComments": "Show comments ({count})",
+    "hideComments": "Hide comments ({count})",
+    "severityPill": {
+      "CRITICAL": "blocker",
+      "WARNING": "warning",
+      "SUGGESTION": "suggestion"
+    }
   },
   "list": {
     "breadcrumb": "Pull Requests",
