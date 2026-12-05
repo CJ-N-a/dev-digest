@@ -16,6 +16,7 @@ export {
   assemblePrompt,
   wrapUntrusted,
   type PromptParts,
+  type PromptIntent,
   type AssembledPrompt,
   type PromptSkill,
   type SkillEntry,
@@ -23,6 +24,9 @@ export {
 
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export { groundFindings, groundingSummary, type GroundingResult } from './grounding.js';
+
+// Scope post-filter: at most one out-of-scope CRITICAL survives (after grounding).
+export { applyScopeFilter } from './scope-filter.js';
 
 // Structured-output helpers (Zod → JSON Schema + parse-with-repair).
 export {

@@ -1,0 +1,45 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  card: {
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    background: "var(--bg-elevated)",
+    padding: 18,
+    display: "flex",
+    flexDirection: "column",
+    gap: 14,
+  } satisfies CSSProperties,
+  header: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
+  spacer: { flex: 1 } satisfies CSSProperties,
+  summary: {
+    margin: 0,
+    paddingLeft: 12,
+    borderLeft: "3px solid var(--border-strong)",
+    fontSize: 14,
+    lineHeight: 1.55,
+    color: "var(--text-primary)",
+    fontStyle: "italic",
+  } satisfies CSSProperties,
+  emptyText: { fontSize: 14, color: "var(--text-secondary)", margin: 0 } satisfies CSSProperties,
+  staleBanner: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    padding: "8px 12px",
+    borderRadius: 6,
+    fontSize: 13,
+    fontWeight: 600,
+    color: "var(--warn)",
+    background: "var(--warn-bg)",
+  } satisfies CSSProperties,
+  missing: {
+    padding: "8px 12px",
+    borderRadius: 6,
+    fontSize: 13,
+    color: "var(--warn)",
+    background: "var(--warn-bg)",
+  } satisfies CSSProperties,
+  missingList: { margin: "4px 0 0", paddingLeft: 18 } satisfies CSSProperties,
+  meta: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+} as const;

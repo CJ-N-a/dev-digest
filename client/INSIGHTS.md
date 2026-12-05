@@ -20,6 +20,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 - 2026-11-28 · `@/*` → `src/*` is configured in `client/tsconfig.json`, yet 29 files still import via `../../../…` (up to 7 levels, e.g. `SettingsModels.tsx`) — use `@/lib/…` / `@/components/…` in new code; nearby relative imports are not the convention. Evidence: `client/tsconfig.json` (`paths`), `client/src/app/settings/[section]/_components/SettingsView/_components/SettingsModels/SettingsModels.tsx`
 - 2026-11-28 · Running `next build` in `client/` while `pnpm dev` is up overwrites the shared `.next` and breaks the dev server; to check a production build without stopping dev, build from a scratch dir that symlinks everything in `client/` except `.next` (copy `next.config.mjs`) — that build passed and left the repo untouched. Evidence: `client/next.config.mjs`
 - 2026-11-28 · Sidebar items come from `NAV` in the vendored UI kit, not from app-shell: `activeKeyFor` already knew `/conventions` but the starter had no nav item, so a new page needs an entry in `NAV` (href with `:repoId`, optional `gKey` + `SHORTCUTS` row). Evidence: `client/src/vendor/ui/nav.ts` (`NAV`), `client/src/components/app-shell/helpers.ts` (`activeKeyFor`)
+- 2026-12-02 · `pnpm typecheck` in client can fail only with TS2306/TS2304 errors from `.next/types/validator.ts` (stale generated Next types, e.g. `LayoutProps` not found) while `src/` is clean — check that every error path starts with `.next/` before suspecting your change. Evidence: `client/.next/types/validator.ts`
 
 ## Open Questions
 

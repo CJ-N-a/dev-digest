@@ -1,0 +1,39 @@
+{
+  "title": "Intent",
+  "empty": "No intent derived yet. Derive it to give the review the PR's purpose and scope.",
+  "derive": "Derive intent",
+  "rederive": "Re-derive",
+  "deriving": "Deriving…",
+  "stale": "PR updated — re-derive",
+  "loadError": "Couldn't load the PR intent",
+  "confidence": {
+    "label": "Confidence",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "scope": {
+    "in": "In scope",
+    "out": "Out of scope",
+    "none": "Nothing listed"
+  },
+  "missing": {
+    "title": "Missing context"
+  },
+  "sources": {
+    "title": "Sources",
+    "kind": {
+      "title": "Title",
+      "description": "Description",
+      "issue": "Issue",
+      "spec": "Doc",
+      "files": "Changed files"
+    },
+    "status": {
+      "ok": "ok",
+      "unavailable": "unavailable",
+      "skipped": "skipped"
+    }
+  },
+  "derivedWith": "Derived with {model}"
+}

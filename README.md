@@ -62,6 +62,7 @@ Each package has its own README with deeper diagrams:
 [`server`](server/README.md) (API map) ·
 [`reviewer-core`](reviewer-core/README.md) (review pipeline) ·
 [`e2e`](e2e/README.md).
+Cross-package docs (features, architecture, decisions, how-to) are indexed in [`docs/README.md`](docs/README.md).
 
 ## What works on day 1
 

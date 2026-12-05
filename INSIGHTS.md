@@ -11,13 +11,17 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 ## Mistakes
 - 2026-11-23 · Drop `2>/dev/null` and other redirects from read-only Bash commands that mention an INSIGHTS file — protect-insights.py treats any `>` as a write and blocks the whole command; split the command instead. Evidence: `.claude/hooks/protect-insights.py` (Bash regex)
   - 2026-11-28 · extended: the hook also blocks heredocs / `>` that write OTHER files when the command text merely mentions INSIGHTS.md — write such files with Write/Edit or split the command. Evidence: `.claude/hooks/protect-insights.py`
+- 2026-12-02 · In subagent prompts never let the agent infer user approval (e.g. "being delegated a plan means the user approved it") — the auto-mode classifier denies the Edit as Undermining Oversight; require the task to state approval explicitly instead. Evidence: `.claude/agents/implementer.md` (Input)
 
 ## Decisions
+- 2026-12-02 · Subagent guardrails live in per-agent frontmatter `hooks` (`.claude/hooks/planner-guard.py`, `implementer-guard.py`), not in `permissionMode` — a parent session in auto/acceptEdits mode overrides the subagent's permissionMode, and `disallowedTools: Bash(...)` removes Bash entirely. Test a guard by piping tool JSON to it with CLAUDE_PROJECT_DIR set and checking exit 2. Evidence: `.claude/agents/planner.md` (hooks)
+- 2026-12-02 · Plans that create or change files under `.claude/` (agents, hooks, skills) must be executed by the main session, not delegated to the `implementer` subagent — implementer-guard.py blocks every Write/Edit under `.claude/`. Evidence: `.claude/hooks/implementer-guard.py` (`rel.startswith(".claude" + os.sep)`)
 
 ## Context
 - 2026-11-23 · Hooks added to `.claude/settings.json` mid-session take effect immediately in that session — protect-insights.py blocked an Edit right after the file was created, no restart needed. Evidence: `.claude/settings.json` (PreToolUse)
 - 2026-11-28 · `e2e-web.yml` already runs `pnpm build` for the client on every `client/**` or `server/**` change, so `client.yml` (typecheck + test only) does not need its own build step. Evidence: `.github/workflows/e2e-web.yml` (Web build step), `.github/workflows/client.yml`
 - 2026-11-28 · Skills plumbing half-exists before M2: tables `skills`/`skill_versions`/`agent_skills` and `/agents/:id/skills` endpoints exist, and reviewer-core `assemblePrompt` already puts `skills` into the USER message under `## Skills / rules` (not the system message) — but run-executor never passes `skills` to `reviewPullRequest` and `traceFromBuffer` writes `skills: null`; wire the existing path instead of building a new one. Evidence: `reviewer-core/src/prompt.ts` (`assemblePrompt`), `server/src/modules/reviews/run-executor.ts` (`reviewPullRequest` call), `server/src/modules/agents/repository.ts` (`setSkills`)
+- 2026-12-04 · A background subagent dies with "Your computer went to sleep mid-response" when the Mac sleeps; SendMessage to its agentId resumes it from its transcript with prior work kept (plan-verifier finished after resume), but the prompt cache is gone by then — run long verifier/implementer agents with the machine awake (e.g. `caffeinate -i`). Evidence: M4 Intent Layer session, plan-verifier run
 
 ## Open Questions
 

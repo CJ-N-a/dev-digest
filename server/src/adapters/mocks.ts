@@ -125,6 +125,10 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Repo files by path, returned by getFileContent (missing → null). */
+  files?: Record<string, string>;
+  /** Issues by number. When given, a null/missing entry makes getIssue throw 'Not Found'. */
+  issues?: Record<number, IssueMeta | null>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -230,7 +234,16 @@ export class MockGitHubClient implements GitHubClient {
     return pr ? { url: 'https://github.com/mock/mock/pull/1' } : null;
   }
 
+  async getFileContent(_repo: RepoRef, path: string, _ref: string): Promise<string | null> {
+    return this.opts.files?.[path] ?? null;
+  }
+
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
+    if (this.opts.issues) {
+      const issue = this.opts.issues[n];
+      if (!issue) throw new Error('Not Found');
+      return issue;
+    }
     return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
   }
 

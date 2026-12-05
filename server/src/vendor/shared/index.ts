@@ -4,6 +4,7 @@
  * Exports (Zod schemas + inferred TS types):
  *  - contracts/findings   Review, Finding, Severity, Verdict, FindingAction, trifecta
  *  - contracts/brief      Intent, BlastRadius, Risks, PrHistory, SmartDiff, PrBrief
+ *  - contracts/intent     IntentClassification, PrIntentRecord, IntentSource (M4)
  *  - contracts/knowledge  Conformance, Onboarding, EvalRun/EvalCase, MemoryItem,
  *                         Skill/CommunitySkill, ConventionCandidate, Agent
  *  - contracts/skills    SkillInput/Patch, versions, stats, import preview (M2)
@@ -19,6 +20,7 @@
 export * from './contracts/findings.js';
 export * from './contracts/review-api.js';
 export * from './contracts/brief.js';
+export * from './contracts/intent.js';
 export * from './contracts/knowledge.js';
 export * from './contracts/trace.js';
 export * from './contracts/platform.js';
