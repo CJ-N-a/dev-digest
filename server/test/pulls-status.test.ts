@@ -39,6 +39,19 @@ describe('deriveReviewStatus', () => {
     ).toBe('stale');
   });
 
+  it('stale after a custom ms-format threshold', () => {
+    expect(
+      deriveReviewStatus({
+        ghStatus: 'open',
+        lastReviewedSha: 'abc',
+        headSha: 'abc',
+        updatedAt: new Date(now - 3 * DAY),
+        now,
+        staleAfter: '2d',
+      }),
+    ).toBe('stale');
+  });
+
   it('keeps merged/closed regardless of review state', () => {
     expect(
       deriveReviewStatus({ ghStatus: 'merged', lastReviewedSha: null, headSha: 'abc', updatedAt: null, now }),

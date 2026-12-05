@@ -1,3 +1,4 @@
+import ms from 'ms';
 import type { PrStatus } from '@devdigest/shared';
 
 /**
@@ -12,6 +13,9 @@ import type { PrStatus } from '@devdigest/shared';
 
 /** Open PRs whose current head was reviewed but untouched this long read "stale". */
 export const STALE_DAYS = 7;
+
+/** Same threshold in `ms` format (e.g. '7d', '36h'); `staleDays` wins when both are set. */
+export const STALE_AFTER = '7d';
 
 export interface SeverityCounts {
   critical: number;
@@ -45,11 +49,14 @@ export function deriveReviewStatus(args: {
   updatedAt: Date | null;
   now: number;
   staleDays?: number;
+  /** Stale threshold as an `ms` string, e.g. '2d'. */
+  staleAfter?: Parameters<typeof ms>[0];
 }): PrStatus {
   const { ghStatus, lastReviewedSha, headSha, updatedAt, now } = args;
   if (ghStatus === 'merged' || ghStatus === 'closed') return ghStatus as PrStatus;
   if (!lastReviewedSha || lastReviewedSha !== headSha) return 'needs_review';
-  const staleMs = (args.staleDays ?? STALE_DAYS) * 86_400_000;
+  const staleMs =
+    args.staleDays != null ? args.staleDays * 86_400_000 : ms(args.staleAfter ?? STALE_AFTER);
   if (updatedAt && now - updatedAt.getTime() > staleMs) return 'stale';
   return 'reviewed';
 }
