@@ -1,13 +1,26 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
+import { randomUUID } from 'node:crypto';
 import { RunLogger } from '../../platform/run-logger.js';
+import {
+  buildPromptLogRecord,
+  sha256_12,
+  type PromptLogVerbose,
+  type PromptStage,
+} from '../../platform/prompt-log.js';
+import { redactSecrets } from '../../platform/redact.js';
+import type { PromptSectionMeta } from '@devdigest/shared';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow, RunSkillRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
 import { runSkillRows, skillsLogLine, taskLine, toPromptSkills } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
+import type { EnsureIntentForReview } from '../intent/application-services/ensure-intent.js';
+
+/** What `EnsureIntentForReview` hands back to a run. */
+type IntentResult = Awaited<ReturnType<EnsureIntentForReview['execute']>>;
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -45,6 +58,7 @@ export class ReviewRunExecutor {
     private container: Container,
     private repo: ReviewRepository,
     private agents: Container['agentsRepo'],
+    private ensureIntent: Pick<EnsureIntentForReview, 'execute'>,
   ) {}
 
   /**
@@ -58,7 +72,10 @@ export class ReviewRunExecutor {
     repo: typeof schema.repos.$inferSelect,
     jobs: { agent: AgentRow; runId: string }[],
     logger?: Logger,
+    correlationId?: string,
   ): Promise<void> {
+    // M4.1 — shared by the request, the intent call and every review call of this batch.
+    const cid = correlationId ?? randomUUID();
     // ONE logger fanned out over every queued run: shared pre-work (diff +
     // intent) is streamed into each target agent's Live Log and persisted into
     // each run's trace. Per-agent work below narrows it to a single run.
@@ -66,7 +83,7 @@ export class ReviewRunExecutor {
       this.container.runBus,
       jobs.map((j) => j.runId),
       logger,
-      { prId: pull.id },
+      { prId: pull.id, correlation_id: cid },
     );
 
     // Pre-work failure (e.g. diff load) fails EVERY queued run. The error was
@@ -98,11 +115,30 @@ export class ReviewRunExecutor {
         kind: 'tool',
       });
     } catch (err) {
-      runLog.error(`Failed to load PR diff: ${(err as Error).message}`);
-      await failAll(`Failed to load PR diff: ${(err as Error).message}`);
+      const msg = redactSecrets((err as Error).message);
+      runLog.error(`Failed to load PR diff: ${msg}`);
+      await failAll(`Failed to load PR diff: ${msg}`);
       return;
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
+
+    // M4 — PR intent: best-effort. A classifier failure (no key, provider or
+    // schema error) must never fail the run; we review without the intent block.
+    let intentResult: IntentResult | undefined;
+    try {
+      intentResult = await this.ensureIntent.execute(
+        {
+          workspaceId,
+          correlationId: cid,
+          promptLogVerbose: this.container.config.promptLogVerbose,
+        },
+        pull.id,
+        runLog,
+        diff.raw,
+      );
+    } catch (err) {
+      runLog.info(`intent: unavailable — ${redactSecrets((err as Error).message)}; reviewing without intent`);
+    }
 
     for (const { agent, runId } of jobs) {
       const agentStart = Date.now();
@@ -111,7 +147,17 @@ export class ReviewRunExecutor {
         `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
       );
       try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog);
+        const outcome = await this.runOneAgent(
+          workspaceId,
+          pull,
+          repo,
+          diff,
+          agent,
+          runId,
+          runLog,
+          cid,
+          intentResult,
+        );
         logger?.info(
           {
             runId,
@@ -127,7 +173,7 @@ export class ReviewRunExecutor {
         // trace) and completed the bus; here we only log at the run level.
         const cancelled = err instanceof RunCancelledError;
         logger?.[cancelled ? 'info' : 'error'](
-          { runId, agent: agent.name, err: (err as Error).message, durationMs: Date.now() - agentStart },
+          { runId, agent: agent.name, err: redactSecrets((err as Error).message), durationMs: Date.now() - agentStart },
           `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
         );
       }
@@ -143,6 +189,8 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     runId: string,
     parentLog: RunLogger,
+    correlationId: string,
+    intentResult?: IntentResult,
   ): Promise<RunOutcome> {
     const start = Date.now();
     // Narrow the fanned-out pre-work logger to THIS run; the shared diff/intent
@@ -206,6 +254,7 @@ export class ReviewRunExecutor {
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
       // above, and persistence + observability below.
+      runLog.tool(`LLM call · main review — ${agent.provider}/${agent.model}`);
       const outcome = await reviewPullRequest({
         systemPrompt: agent.systemPrompt,
         model: agent.model,
@@ -224,9 +273,42 @@ export class ReviewRunExecutor {
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
+        ...(intentResult
+          ? {
+              intent: {
+                summary: intentResult.intent.summary,
+                in_scope: intentResult.intent.inScope,
+                out_of_scope: intentResult.intent.outOfScope,
+                confidence: intentResult.intent.confidence,
+              },
+            }
+          : {}),
         task,
         sessionId: `${repo.owner}/${repo.name}#${pull.number}:${agent.name}`,
-        onEvent: (e) => runLog.event(e.kind, e.msg, e.data),
+        onEvent: (e) => {
+          const meta = promptEventMeta(e.data);
+          if (!meta) return runLog.event(e.kind, e.msg, e.data);
+          // The engine attaches size metadata to its per-chunk `tool` event; log it as
+          // one structured `prompt.assembled` record and keep the plain Live Log line.
+          runLog.event(e.kind, e.msg, meta.file !== undefined ? { file: meta.file } : undefined);
+          const verbose = this.container.config.promptLogVerbose
+            ? this.verboseExtras(meta, diff, agent.systemPrompt, task, pull.body)
+            : null;
+          runLog.promptAssembled(
+            buildPromptLogRecord(
+              meta.sections,
+              {
+                correlationId,
+                runId,
+                prId: pull.id,
+                stage: meta.stage,
+                ...(meta.chunk !== undefined ? { chunk: meta.chunk } : {}),
+              },
+              { provider: agent.provider, model: agent.model },
+              verbose,
+            ),
+          );
+        },
         checkCancelled: () => {
           if (this.container.runBus.isCancelled(runId)) throw new RunCancelledError();
         },
@@ -291,14 +373,29 @@ export class ReviewRunExecutor {
           tokens_out: tokensOut,
           findings: findingRows.length,
           grounding,
+          out_of_scope_dropped: outcome.scopeDropped.length,
         },
         prompt_assembly: outcome.assembly,
-        tool_calls: outcome.chunks.map((c) => ({
-          tool: 'review_file',
-          args: c.label,
-          meta: outcome.mode,
-          ms: Math.round(durationMs / Math.max(outcome.chunks.length, 1)),
-        })),
+        tool_calls: [
+          // Classifier call (only when derived in THIS run) — a separate LLM
+          // call on the review_intent model; its tokens are not added to the run's.
+          ...(intentResult?.call
+            ? [
+                {
+                  tool: 'intent_classifier',
+                  args: `${intentResult.call.provider}/${intentResult.call.model}`,
+                  meta: `review_intent · ${intentResult.call.tokensIn}/${intentResult.call.tokensOut} tokens`,
+                  ms: intentResult.call.durationMs,
+                },
+              ]
+            : []),
+          ...outcome.chunks.map((c) => ({
+            tool: 'review_file',
+            args: c.label,
+            meta: outcome.mode,
+            ms: Math.round(durationMs / Math.max(outcome.chunks.length, 1)),
+          })),
+        ],
         raw_output: outcome.raw,
         memory_pulled: [],
         specs_read: [],
@@ -316,7 +413,7 @@ export class ReviewRunExecutor {
       // run (and WHY it failed) is visible on the UI after a reload.
       const cancelled = err instanceof RunCancelledError;
       const status = cancelled ? 'cancelled' : 'failed';
-      const msg = cancelled ? 'Cancelled by user' : (err as Error).message;
+      const msg = cancelled ? 'Cancelled by user' : redactSecrets((err as Error).message);
       runLog.error(cancelled ? 'Run cancelled by user' : `Run failed: ${msg}`);
       await this.repo
         .completeAgentRun(runId, {
@@ -336,6 +433,33 @@ export class ReviewRunExecutor {
       this.container.runBus.complete(runId);
       throw err;
     }
+  }
+
+  /** Local-only extras for the review `prompt.assembled` record: hashes, previews, diff stats, chunk file. */
+  private verboseExtras(
+    meta: { file?: string; stage: PromptStage },
+    diff: UnifiedDiff,
+    systemPrompt: string,
+    task: string,
+    prBody: string | null,
+  ): PromptLogVerbose {
+    const files =
+      meta.stage === 'review_chunk' ? diff.files.filter((f) => f.path === meta.file) : diff.files;
+    return {
+      ...(meta.file !== undefined && meta.stage === 'review_chunk' ? { chunk_file: meta.file } : {}),
+      diff_stats: files.map((f) => ({
+        path: f.path,
+        additions: f.additions,
+        deletions: f.deletions,
+        hunks: f.hunks.length,
+      })),
+      sha256_12: {
+        system: sha256_12(systemPrompt),
+        task: sha256_12(task),
+        ...(prBody ? { pr_description: sha256_12(prBody) } : {}),
+      },
+      preview: { system: systemPrompt, task },
+    };
   }
 
   /**
@@ -455,4 +579,19 @@ export class ReviewRunExecutor {
       log: this.container.runBus.buffer(runId).map((e) => ({ t: e.t, kind: e.kind, msg: e.msg })),
     };
   }
+}
+
+/** Narrow the engine's per-chunk `tool` event data to the M4.1 prompt metadata, or null. */
+function promptEventMeta(
+  data: unknown,
+): { file?: string; stage: PromptStage; chunk?: number; sections: PromptSectionMeta[] } | null {
+  const d = data as Record<string, unknown> | null | undefined;
+  if (!d || !Array.isArray(d.sections)) return null;
+  if (d.stage !== 'review' && d.stage !== 'review_chunk') return null;
+  return {
+    ...(typeof d.file === 'string' ? { file: d.file } : {}),
+    stage: d.stage,
+    ...(typeof d.chunk === 'number' ? { chunk: d.chunk } : {}),
+    sections: d.sections as PromptSectionMeta[],
+  };
 }

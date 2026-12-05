@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision, boolean, index } from 'drizzle-orm/pg-core';
 import { now } from './_shared';
 import { workspaces } from './core';
 import { pullRequests } from './pulls';
@@ -46,17 +46,33 @@ export const findings = pgTable('findings', {
   trifectaComponents: jsonb('trifecta_components').$type<string[]>(),
   acceptedAt: timestamp('accepted_at', { withTimezone: true }),
   dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
+  outOfScope: boolean('out_of_scope').notNull().default(false),
 }, (t) => ({
   reviewIdx: index('findings_review_idx').on(t.reviewId),
 }));
+
+/** Mirrors the shared `IntentSource` contract (schema files don't import Zod contracts). */
+export type PrIntentSourceJson = {
+  kind: 'title' | 'description' | 'issue' | 'spec' | 'files';
+  ref: string | null;
+  status: 'ok' | 'unavailable' | 'skipped';
+  chars: number;
+  note: string | null;
+};
 
 export const prIntent = pgTable('pr_intent', {
   prId: uuid('pr_id')
     .primaryKey()
     .references(() => pullRequests.id, { onDelete: 'cascade' }),
-  intent: text('intent').notNull(),
+  summary: text('summary').notNull(),
   inScope: jsonb('in_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   outOfScope: jsonb('out_of_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  confidence: text('confidence', { enum: ['high', 'medium', 'low'] }).notNull().default('low'),
+  missingContext: jsonb('missing_context').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  sources: jsonb('sources').$type<PrIntentSourceJson[]>().notNull().default(sql`'[]'::jsonb`),
+  model: text('model').notNull().default(''),
+  headSha: text('head_sha'),
+  createdAt: now(),
 });
 
 export const prBrief = pgTable('pr_brief', {

@@ -102,10 +102,16 @@ describe('ReviewRunExecutor — skills in the prompt (M2)', () => {
     } as unknown as ReviewRepository;
     const container = {
       runBus,
+      config: { promptLogVerbose: false },
       git: new MockGitClient(),
       llm: async () => llm,
     } as unknown as Container;
-    const exec = new ReviewRunExecutor(container, repo, {} as Container['agentsRepo']);
+    const exec = new ReviewRunExecutor(container, repo, {} as Container['agentsRepo'], {
+      // M4: intent is best-effort; this test reviews without it.
+      execute: async () => {
+        throw new Error('intent not available in this test');
+      },
+    });
     return { exec, llm, repo, inserted, traces, statuses };
   }
 

@@ -1,5 +1,6 @@
 import type { RunEventKind, RunLogLine } from '@devdigest/shared';
 import type { RunBus } from './sse.js';
+import { promptLogLine, type PromptLogRecord } from './prompt-log.js';
 
 /**
  * Structured run logger — the SINGLE sink for everything a run does.
@@ -64,6 +65,15 @@ export class RunLogger {
   }
   error(msg: string, data?: unknown): void {
     this.event('error', msg, data);
+  }
+
+  /**
+   * M4.1 — one structured `prompt.assembled` record to stdout (with this logger's
+   * context, incl. correlation_id) + a compact size line in the run's Live Log.
+   */
+  promptAssembled(record: PromptLogRecord): void {
+    for (const runId of this.runIds) this.bus.publish(runId, 'info', promptLogLine(record));
+    this.base?.info({ ...this.ctx, ...record, ...(this.runIds.length === 1 ? { run_id: this.runIds[0] } : {}) }, 'prompt.assembled');
   }
 
   /**

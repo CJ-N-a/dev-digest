@@ -4,7 +4,7 @@ import { waitForPrRuns } from './helpers/runs.js';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
-import { MockLLMProvider, MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
+import { MockLLMProvider, MockEmbedder, MockGitClient, MockGitHubClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 import type { Review } from '@devdigest/shared';
@@ -25,6 +25,15 @@ const DIFF = `diff --git a/src/config.ts b/src/config.ts
    port: 3000,
 +  stripeKey: "sk_live_xxx",
    redisUrl: x,`;
+
+/** Classifier fixture for the M4 intent pre-step. */
+const INTENT_FIXTURE = {
+  summary: 'Adds a Stripe key to the config.',
+  in_scope: ['src/config.ts'],
+  out_of_scope: [],
+  confidence: 'medium',
+  missing_context: [],
+};
 
 /** A Review fixture: one valid finding (line 11), one hallucinated (line 999). */
 const REVIEW_FIXTURE: Review = {
@@ -117,8 +126,15 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
       overrides: {
         embedder: new MockEmbedder(),
         git: new MockGitClient({ diff: DIFF }),
+        // M4: the review pre-step derives the PR intent (openrouter classifier +
+        // GitHub reads). Mock both so no test can reach the real services with
+        // locally stored credentials.
+        github: new MockGitHubClient(),
         llm: {
           [provider]: new MockLLMProvider(provider, { structured }),
+          openrouter: new MockLLMProvider('openai', {
+            structuredBySchema: { IntentClassification: INTENT_FIXTURE },
+          }),
         },
       },
     });

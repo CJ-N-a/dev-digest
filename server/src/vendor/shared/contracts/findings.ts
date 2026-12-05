@@ -59,6 +59,12 @@ export const Finding = z.object({
   // Lethal-trifecta variant fields (present only when kind === 'lethal_trifecta')
   trifecta_components: z.array(TrifectaComponent).nullish(),
   evidence: z.array(TrifectaEvidence).nullish(),
+  out_of_scope: z
+    .boolean()
+    .nullish()
+    .describe(
+      'true when this finding is outside the PR intent scope from the "## PR intent" section; only one CRITICAL out-of-scope finding is kept',
+    ),
 });
 export type Finding = z.infer<typeof Finding>;
 

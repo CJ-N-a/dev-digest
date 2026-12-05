@@ -15,6 +15,8 @@ import { loadConfig, type AppConfig } from './platform/config.js';
 import { createDb, type Db } from './db/client.js';
 import { Container, type ContainerOverrides } from './platform/container.js';
 import { AppError } from './platform/errors.js';
+import { PINO_REDACT_PATHS } from './platform/redact.js';
+import { genRequestId } from './platform/request-id.js';
 import { isAllowedHost, isAllowedOrigin } from './platform/local-only.js';
 import { modules } from './modules/index.js';
 import { ReviewService } from './modules/reviews/service.js';
@@ -48,17 +50,27 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     // Explicit 1MB cap on request bodies (PR comments, settings payloads are
     // small). Protects against oversized/abusive payloads.
     bodyLimit: 1_048_576,
+    // M4.1 — one correlation id per request (UUID or a validated `x-request-id`),
+    // echoed back in the response header (onRequest hook below).
+    genReqId: (req) => genRequestId(req.headers['x-request-id']),
     logger:
       config.logLevel === 'silent'
         ? false
         : {
             level: config.logLevel,
+            redact: { paths: PINO_REDACT_PATHS, censor: '[redacted]' },
             transport:
               config.nodeEnv === 'development'
                 ? { target: 'pino-pretty', options: { colorize: true } }
                 : undefined,
           },
   });
+
+  if (config.promptLogVerboseIgnored) {
+    app.log.warn(
+      'PROMPT_LOG_VERBOSE=true ignored: verbose prompt logging needs NODE_ENV=development and a loopback API_HOST',
+    );
+  }
 
   // Use zod schemas directly for request validation + response serialization.
   // Routes opt in per-module via `app.withTypeProvider<ZodTypeProvider>()`.
@@ -90,6 +102,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   // S2 — DNS-rebinding / cross-site guard for an unauthenticated local API.
   // Runs first on every request (including /health and CORS preflights).
   app.addHook('onRequest', async (req, reply) => {
+    reply.header('x-request-id', req.id);
     if (!isAllowedHost(req.headers.host, config.allowedHosts)) {
       return reply.status(403).send({
         error: { code: 'forbidden_host', message: 'Host not allowed (see API_ALLOWED_HOSTS)' },

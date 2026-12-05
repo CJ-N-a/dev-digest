@@ -36,6 +36,52 @@ export const ToolCall = z.object({
 });
 export type ToolCall = z.infer<typeof ToolCall>;
 
+/** M4.1 — closed set of prompt section names (no refs, paths or free text). */
+export const SectionName = z.enum([
+  'system',
+  'task',
+  'pr_title',
+  'pr_description',
+  'issues',
+  'linked_docs',
+  'changed_files',
+  'unavailable_sources',
+  'pr_intent',
+  'skills',
+  'memory',
+  'repo_map',
+  'project_context',
+  'callers',
+  'diff',
+]);
+export type SectionName = z.infer<typeof SectionName>;
+
+/** M4.1 — where a prompt section's content came from. */
+export const SourceKind = z.enum([
+  'static',
+  'pull_request',
+  'github_issue',
+  'repo_file',
+  'pr_files',
+  'intent_store',
+  'skills_db',
+  'memory_db',
+  'repo_intel',
+  'git_diff',
+]);
+export type SourceKind = z.infer<typeof SourceKind>;
+
+/** M4.1 — size metadata of one prompt section: numbers + enums only, never content. */
+export const PromptSectionMeta = z.object({
+  name: SectionName,
+  source: SourceKind,
+  chars: z.number().int(),
+  tokens: z.number().int(),
+  /** How many items were merged into the section (issues, docs). */
+  count: z.number().int().optional(),
+});
+export type PromptSectionMeta = z.infer<typeof PromptSectionMeta>;
+
 export const PromptAssembly = z.object({
   system: z.string(),
   skills: z.string().nullish(),
@@ -48,6 +94,8 @@ export const PromptAssembly = z.object({
   repo_map: z.string().nullish(),
   /** PR author's description/body (truncated); null when absent. */
   pr_description: z.string().nullish(),
+  /** Rendered `## PR intent` section (scope rule + untrusted intent); null when absent. */
+  intent: z.string().nullish(),
   user: z.string(),
   /** M2 — estimated tokens the skills block added; null when no skills. */
   skills_tokens: z.number().int().nullish(),
@@ -55,6 +103,8 @@ export const PromptAssembly = z.object({
   skills_used: z
     .array(z.object({ name: z.string(), version: z.number().int(), tokens: z.number().int() }))
     .nullish(),
+  /** M4.1 — per-section size metadata (no content). */
+  sections: z.array(PromptSectionMeta).nullish(),
 });
 export type PromptAssembly = z.infer<typeof PromptAssembly>;
 
@@ -72,6 +122,8 @@ export const RunStats = z.object({
   grounding: z.string(),
   // Estimated USD cost (tokens × current price), filled on read by GET /runs/:id/trace; null = unknown.
   cost_usd: z.number().nullish(),
+  /** Out-of-scope findings dropped by the scope post-filter. */
+  out_of_scope_dropped: z.number().int().nullish(),
 });
 export type RunStats = z.infer<typeof RunStats>;
 
