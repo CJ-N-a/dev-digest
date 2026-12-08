@@ -19,14 +19,50 @@ export const s = {
     cursor: "pointer",
   } satisfies CSSProperties,
   fileIcon: { color: "var(--text-muted)" } satisfies CSSProperties,
+  pathWrap: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  } satisfies CSSProperties,
   filePath: {
     fontSize: 13,
     fontWeight: 500,
-    flex: 1,
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+  } satisfies CSSProperties,
+  fileDot: (color: string): CSSProperties => ({
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    background: color,
+    flexShrink: 0,
+  }),
+  markerSlot: {
+    display: "flex",
+    gap: 6,
+    alignItems: "center",
+    paddingRight: 10,
+    flexShrink: 0,
+  } satisfies CSSProperties,
+  annotationContent: { margin: "6px 14px 8px 58px" } satisfies CSSProperties,
+  outsideWrap: {
+    borderTop: "1px solid var(--border)",
+    margin: "4px 14px 4px 58px",
+    paddingTop: 10,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  } satisfies CSSProperties,
+  outsideTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.06em",
+    color: "var(--text-muted)",
   } satisfies CSSProperties,
   fileStat: { fontSize: 12 } satisfies CSSProperties,
   addText: { color: "var(--code-add-text)" } satisfies CSSProperties,
@@ -89,4 +125,9 @@ export function lineSignFor(kind: Line["kind"]): CSSProperties {
     color: kind === "add" ? "var(--code-add-text)" : kind === "del" ? "var(--code-del-text)" : "var(--text-muted)",
     flexShrink: 0,
   };
+}
+
+/** Severity stripe on a line row (inset so it doesn't shift the layout). */
+export function lineStripe(color: string | null): CSSProperties {
+  return color ? { boxShadow: `inset 3px 0 0 ${color}` } : {};
 }

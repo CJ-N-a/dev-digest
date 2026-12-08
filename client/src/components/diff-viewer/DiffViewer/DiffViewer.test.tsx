@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { PrFile } from "@devdigest/shared";
 import shellMessages from "../../../../messages/en/shell.json";
 import { DiffViewer } from "./DiffViewer";
+import type { DiffAnnotationApi } from "../annotations";
 
 afterEach(cleanup);
 
@@ -38,5 +39,55 @@ describe("DiffViewer", () => {
     expect(screen.queryByText("const a = 1;")).toBeNull();
     expect(screen.getByText("const n = 0;")).toBeTruthy();
     expect(screen.getByText("const b = 2;")).toBeTruthy();
+  });
+});
+
+describe("annotations", () => {
+  const withPatch: PrFile[] = [
+    { path: "src/a.ts", additions: 1, deletions: 0, patch: "@@ -0,0 +1,1 @@\n+const a = 1;" },
+    { path: "src/b.ts", additions: 1, deletions: 0, patch: "@@ -0,0 +1,1 @@\n+const b = 2;" },
+  ];
+  const api = (showContent: boolean): DiffAnnotationApi => ({
+    forFile: (path) =>
+      path === "src/a.ts"
+        ? [
+            { id: "a1", line: 1, active: true, stripeColor: "var(--crit)", marker: <span>PILL</span>, content: <div>CARD</div> },
+            { id: "a2", line: 99, active: false, stripeColor: "var(--crit)", marker: <span>PILL2</span>, content: <div>OUTSIDE-CARD</div> },
+          ]
+        : path === "src/b.ts"
+          ? [{ id: "b1", line: 1, active: false, stripeColor: "var(--crit)", marker: <span>PILLB</span>, content: <div>CARDB</div> }]
+          : [],
+    showContent,
+    fileDot: { color: "var(--crit)", label: "Has findings" },
+    outsideTitle: "Outside the diff",
+  });
+  const render2 = (showContent: boolean) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={{ shell: shellMessages }}>
+        <DiffViewer files={withPatch} annotations={api(showContent)} />
+      </NextIntlClientProvider>,
+    );
+
+  it("renders stripe, pill, card, file dot and the outside block", () => {
+    render2(true);
+    expect(screen.getByText("PILL")).toBeTruthy();
+    expect(screen.getByText("CARD")).toBeTruthy();
+    const row = screen.getByText("const a = 1;").parentElement as HTMLElement;
+    expect(row.style.boxShadow).toContain("var(--crit)");
+    // Only src/a.ts has an active annotation -> exactly one dot.
+    expect(screen.getAllByLabelText("Has findings")).toHaveLength(1);
+    expect(screen.getByText("Outside the diff")).toBeTruthy();
+    expect(screen.getByText("OUTSIDE-CARD")).toBeTruthy();
+    // Inactive annotation: content only, no marker, no stripe.
+    expect(screen.queryByText("PILLB")).toBeNull();
+    expect(screen.getByText("CARDB")).toBeTruthy();
+  });
+
+  it("showContent=false hides cards but keeps pill and dot", () => {
+    render2(false);
+    expect(screen.queryByText("CARD")).toBeNull();
+    expect(screen.queryByText("OUTSIDE-CARD")).toBeNull();
+    expect(screen.getByText("PILL")).toBeTruthy();
+    expect(screen.getByLabelText("Has findings")).toBeTruthy();
   });
 });

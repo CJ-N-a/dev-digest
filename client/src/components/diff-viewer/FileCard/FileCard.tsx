@@ -16,7 +16,9 @@ import {
   type DiffCommentApi,
 } from "../comments";
 import { s, chevronFor } from "../styles";
+import { annotationsForLine, partitionAnnotations, type DiffAnnotationApi } from "../annotations";
 import { CodeLine } from "../CodeLine";
+import { OutsideAnnotations } from "../OutsideAnnotations";
 import { OutdatedComments } from "../OutdatedComments";
 
 /** Threads anchored to a given parsed line (RIGHT=new, LEFT=old). */
@@ -30,7 +32,15 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
   return out;
 }
 
-export function FileCard({ file, commenting }: { file: PrFile; commenting?: DiffCommentApi }) {
+export function FileCard({
+  file,
+  commenting,
+  annotations,
+}: {
+  file: PrFile;
+  commenting?: DiffCommentApi;
+  annotations?: DiffAnnotationApi;
+}) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
     (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
@@ -39,14 +49,24 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
 
   // Group this file's comments into threads, then split into ones we can anchor
   // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
+  const renderedKeys = React.useMemo(() => {
+    const keys = new Set<string>();
+    for (const ln of lines) for (const k of keysForLine(ln)) keys.add(k);
+    return keys;
+  }, [lines]);
   const comments = commenting?.comments;
   const { matched, outdated } = React.useMemo(() => {
     if (!comments) return { matched: new Map<string, CommentThread[]>(), outdated: [] };
     const fileThreads = buildThreads(comments.filter((c) => c.path === file.path));
-    const renderedKeys = new Set<string>();
-    for (const ln of lines) for (const k of keysForLine(ln)) renderedKeys.add(k);
     return partitionThreads(fileThreads, renderedKeys);
-  }, [comments, file.path, lines]);
+  }, [comments, file.path, renderedKeys]);
+
+  const list = React.useMemo(() => annotations?.forFile(file.path) ?? [], [annotations, file.path]);
+  const { byKey, outside } = React.useMemo(
+    () => partitionAnnotations(list, renderedKeys),
+    [list, renderedKeys],
+  );
+  const hasActive = list.some((a) => a.active);
 
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
@@ -57,8 +77,17 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
-        <span className="mono" style={s.filePath}>
-          {file.path}
+        <span style={s.pathWrap}>
+          <span className="mono" style={s.filePath}>
+            {file.path}
+          </span>
+          {hasActive && annotations && (
+            <span
+              role="img"
+              aria-label={annotations.fileDot.label}
+              style={s.fileDot(annotations.fileDot.color)}
+            />
+          )}
         </span>
         <span className="mono tnum" style={s.fileStat}>
           <span style={s.addText}>+{file.additions}</span>{" "}
@@ -85,10 +114,15 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
                 path={file.path}
                 threads={threadsForLine(ln, matched)}
                 commenting={commenting}
+                annotations={annotationsForLine(ln, byKey)}
+                showAnnotationContent={!!annotations?.showContent}
               />
             ))
           )}
           {commenting && commenting.showComments && <OutdatedComments threads={outdated} />}
+          {annotations?.showContent && (
+            <OutsideAnnotations title={annotations.outsideTitle} annotations={outside} />
+          )}
         </div>
       )}
     </div>
