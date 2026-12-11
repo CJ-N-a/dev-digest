@@ -10,3 +10,7 @@
  * model's context.
  */
 export const REVIEW_STRATEGY = 'single-pass' as const;
+
+/** Error stored on runs that start against a PR with no changed files (no LLM call is made). */
+export const EMPTY_DIFF_ERROR =
+  'PR diff is empty — no changed files to review. Sync the PR (GitHub token in Settings, open the PR in DevDigest) and retry.';

@@ -16,6 +16,7 @@ import {
   Settings,
   Repo,
   PrDetail,
+  RunDetail,
 } from '@devdigest/shared';
 
 /**
@@ -218,5 +219,32 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('RunDetail', () => {
+  const summary = {
+    run_id: 'r1',
+    agent_id: 'a1',
+    agent_name: 'Sec',
+    provider: 'openrouter',
+    model: 'm',
+    status: 'done',
+    error: null,
+    duration_ms: 10,
+    tokens_in: 1,
+    tokens_out: 2,
+    findings_count: 1,
+    grounding: null,
+    ran_at: null,
+    score: 80,
+    blockers: 0,
+    cost_usd: 0.01,
+  };
+
+  it('RunDetail = RunSummary + nullable pr_id', () => {
+    expect(RunDetail.safeParse({ ...summary, pr_id: '11111111-1111-4111-8111-111111111111' }).success).toBe(true);
+    expect(RunDetail.safeParse({ ...summary, pr_id: null }).success).toBe(true);
+    expect(RunDetail.safeParse(summary).success).toBe(false);
   });
 });

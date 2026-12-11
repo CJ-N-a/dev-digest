@@ -1,5 +1,5 @@
 import type { Container } from '../../platform/container.js';
-import type { FindingActionKind, RunEventKind, RunTrace } from '@devdigest/shared';
+import type { FindingActionKind, RunDetail, RunEventKind, RunTrace } from '@devdigest/shared';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import type { AgentRow } from '../../db/rows.js';
 import { ReviewRepository } from './repository.js';
@@ -81,6 +81,16 @@ export class ReviewService {
       ...r,
       cost_usd: runCostUsd(prices, r.model, r.tokens_in, r.tokens_out),
     }));
+  }
+
+  /** One run (any status) + its PR id. 404 for a missing or foreign run. */
+  async getRun(workspaceId: string, runId: string): Promise<RunDetail> {
+    const run = await this.repo.getRun(workspaceId, runId);
+    if (!run) throw new NotFoundError('Run not found');
+    return {
+      ...run,
+      cost_usd: runCostUsd(this.container.priceBook, run.model, run.tokens_in, run.tokens_out),
+    };
   }
 
   /** Delete one run from the history (+ its trace). */

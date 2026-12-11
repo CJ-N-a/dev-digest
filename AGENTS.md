@@ -11,6 +11,7 @@ No workspace, no root package.json — each package has its own deps, lockfile a
 | `client/` | Next.js 15 / React 19 web app :3000 | pnpm |
 | `reviewer-core/` | pure review engine, consumed as raw TS source | npm |
 | `e2e/` | deterministic browser flows (agent-browser) | npm |
+| `mcp/` | stdio MCP server `devdigest` (tools for coding agents), thin HTTP client of the API | pnpm |
 
 Cross-package code is shared via tsconfig `paths` aliases to raw source (mirrored in `vitest.config.ts`), never installed as a dependency:
 - `@devdigest/shared` (Zod contracts): canonical copy `server/src/vendor/shared`; `client/src/vendor/shared` is a vendored subset.
@@ -22,11 +23,12 @@ Node ≥ 22, pnpm ≥ 10, Docker (only Postgres runs in Docker).
 ./scripts/dev.sh   # Postgres → missing deps → migrate → seed → API + web  (--no-seed | --no-client | --db-only)
 ./scripts/e2e.sh   # hermetic e2e on alternate ports with a throwaway DB
 ```
+MCP: `.mcp.json` starts `mcp/` for Claude Code; needs the API running — see `mcp/README.md`.
 Build/test commands per package: see that package's `AGENTS.md`.
 CI: `.github/workflows/`, one path-filtered workflow per suite.
 
 ## Rules for every package
-- Lockfiles: never hand-edit; use the owning package manager (pnpm: server, client; npm: reviewer-core, e2e).
+- Lockfiles: never hand-edit; use the owning package manager (pnpm: server, client, mcp; npm: reviewer-core, e2e).
 - Never edit `.env` files or `~/.devdigest/secrets.json`; new config goes into `.env.example`.
 - Import across packages only via the aliases above, never by `../` relative path.
 - Changing `server/src/vendor/shared` → typecheck server AND reviewer-core, then mirror what the client uses into `client/src/vendor/shared` (it already lags behind; don't assume they match).

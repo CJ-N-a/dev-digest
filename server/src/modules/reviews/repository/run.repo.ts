@@ -36,22 +36,15 @@ export async function activeRunsForPull(
   }));
 }
 
-/** All runs for a PR (any status), newest first — the PR run history. */
-export async function listRunsForPull(
-  db: Db,
-  workspaceId: string,
-  prId: string,
-): Promise<RunSummary[]> {
-  const rows = await db
-    .select({ run: t.agentRuns, agentName: t.agents.name })
-    .from(t.agentRuns)
-    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
-    .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.prId, prId)))
-    .orderBy(desc(t.agentRuns.ranAt));
-  return rows.map(({ run, agentName }) => ({
+/** Map an `agent_runs` row (+ joined agent name) to the API shape. `cost_usd` is added by the service. */
+function toRunSummary(
+  run: typeof t.agentRuns.$inferSelect,
+  agentName: string | null,
+): Omit<RunSummary, 'cost_usd'> {
+  return {
     run_id: run.id,
     agent_id: run.agentId,
-    agent_name: agentName ?? null,
+    agent_name: agentName,
     provider: run.provider,
     model: run.model,
     status: run.status,
@@ -64,7 +57,38 @@ export async function listRunsForPull(
     ran_at: run.ranAt ? run.ranAt.toISOString() : null,
     score: run.score,
     blockers: run.blockers,
-  }));
+  };
+}
+
+/** One run (any status) by id, workspace-scoped; `undefined` if missing or foreign. */
+export async function getRunForWorkspace(
+  db: Db,
+  workspaceId: string,
+  runId: string,
+): Promise<(Omit<RunSummary, 'cost_usd'> & { pr_id: string | null }) | undefined> {
+  const [row] = await db
+    .select({ run: t.agentRuns, agentName: t.agents.name })
+    .from(t.agentRuns)
+    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
+    .where(and(eq(t.agentRuns.id, runId), eq(t.agentRuns.workspaceId, workspaceId)))
+    .limit(1);
+  if (!row) return undefined;
+  return { ...toRunSummary(row.run, row.agentName ?? null), pr_id: row.run.prId };
+}
+
+/** All runs for a PR (any status), newest first — the PR run history. */
+export async function listRunsForPull(
+  db: Db,
+  workspaceId: string,
+  prId: string,
+): Promise<RunSummary[]> {
+  const rows = await db
+    .select({ run: t.agentRuns, agentName: t.agents.name })
+    .from(t.agentRuns)
+    .leftJoin(t.agents, eq(t.agents.id, t.agentRuns.agentId))
+    .where(and(eq(t.agentRuns.workspaceId, workspaceId), eq(t.agentRuns.prId, prId)))
+    .orderBy(desc(t.agentRuns.ranAt));
+  return rows.map(({ run, agentName }) => toRunSummary(run, agentName ?? null));
 }
 
 /**

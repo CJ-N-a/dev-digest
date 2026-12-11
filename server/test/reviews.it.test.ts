@@ -8,6 +8,7 @@ import { MockLLMProvider, MockEmbedder, MockGitClient, MockGitHubClient } from '
 import * as t from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 import type { Review } from '@devdigest/shared';
+import { EMPTY_DIFF_ERROR } from '../src/modules/reviews/constants.js';
 
 const hasDocker = await dockerAvailable();
 const d = hasDocker ? describe : describe.skip;
@@ -224,6 +225,66 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     expect(run!.status).toBe('done');
     expect(run!.findingsCount).toBe(1);
     expect(run!.grounding).toBe('1/2 passed');
+
+    // GET /runs/:id — one run + its PR (M6 devdigest-mcp)
+    const detail = await app.inject({ method: 'GET', url: `/runs/${runId}` });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json()).toMatchObject({
+      run_id: runId,
+      pr_id: pr.id,
+      status: 'done',
+      findings_count: 1,
+      agent_name: 'Sec',
+    });
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/runs/00000000-0000-4000-8000-000000000000',
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().error.code).toBeDefined();
+
+    await app.close();
+  });
+
+  it('empty diff fails the run without calling the LLM', async () => {
+    const llm = new MockLLMProvider('openai', { structured: REVIEW_FIXTURE });
+    const app = await buildApp({
+      config: config(),
+      db: pg.handle.db,
+      overrides: {
+        embedder: new MockEmbedder(),
+        git: new MockGitClient({ diff: '' }),
+        github: new MockGitHubClient(),
+        llm: { openai: llm, openrouter: llm },
+      },
+    });
+    const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+    await pg.handle.db.delete(t.prFiles).where(eq(t.prFiles.prId, pr.id));
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'Empty', provider: 'openai', model: 'gpt-4.1', system_prompt: 'x' },
+      })
+    ).json();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/pulls/${pr.id}/review`,
+      payload: { agentId: agent.id },
+    });
+    expect(res.statusCode).toBe(200);
+    const runId = res.json().runs[0].run_id;
+    await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+
+    const detail = (await app.inject({ method: 'GET', url: `/runs/${runId}` })).json();
+    expect(detail.status).toBe('failed');
+    expect(detail.error).toBe(EMPTY_DIFF_ERROR);
+    expect(detail.tokens_in ?? 0).toBe(0);
+    expect(detail.findings_count ?? 0).toBe(0);
+    const reviews = (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/reviews` })).json();
+    expect(reviews).toHaveLength(0);
+    expect(llm.calls.filter((c) => c.method !== 'listModels')).toHaveLength(0);
 
     await app.close();
   });
