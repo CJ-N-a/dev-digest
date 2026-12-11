@@ -30,4 +30,5 @@ export * from './contracts/observability.js';
 export * from './contracts/productionize.js';
 export * from './contracts/skills.js';
 export * from './contracts/conventions.js';
+export * from './contracts/run-detail.js';
 export * from './adapters.js';

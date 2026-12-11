@@ -61,6 +61,7 @@ Each package has its own README with deeper diagrams:
 [`client`](client/README.md) (UI route map) ·
 [`server`](server/README.md) (API map) ·
 [`reviewer-core`](reviewer-core/README.md) (review pipeline) ·
+[`mcp`](mcp/README.md) (MCP tools) ·
 [`e2e`](e2e/README.md).
 Cross-package docs (features, architecture, decisions, how-to) are indexed in [`docs/README.md`](docs/README.md).
 
@@ -83,7 +84,7 @@ These are intentionally **not** in the starter — each milestone adds one back:
 | M1 | Run cost badge · severity filter on findings |
 | M2 | Skills in the product · Conventions extractor |
 | M3 | Intent layer · Smart Diff |
-| M4 | `devdigest-mcp` server · Blast Radius (reads `repo-intel`) |
+| M4 | `devdigest-mcp` server ([`mcp/`](mcp/README.md), spec `specs/M6-devdigest-mcp.md`) · Blast Radius (reads `repo-intel`) |
 | M5 | Project Context Folder · Onboarding generator · PR Brief card |
 | M6 | Eval pipeline · Secret/Phantom gates · Plan Verifier · Export to CI |
 | M7 | Multi-agent review · Run Trace / Live Log · Persistent memory · per-agent stats |
@@ -102,7 +103,7 @@ These are intentionally **not** in the starter — each milestone adds one back:
 This script:
 1. starts Postgres (`docker compose up -d`) and waits until it's healthy,
 2. creates `server/.env` and `client/.env` from `.env.example` if missing,
-3. installs deps in `server/` and `client/` (only when `node_modules` is absent),
+3. installs deps in `server/`, `client/` and `mcp/` (only when `node_modules` is absent),
 4. applies DB migrations and seeds demo data,
 5. launches the API (`:3001`) and the web app (`:3000`).
 
@@ -132,6 +133,7 @@ cd ../client && pnpm install && pnpm dev               # web on :3000
 `server/`: `dev` · `build` · `db:migrate` · `db:seed` · `db:generate` · `test` · `typecheck`
 (unit/integration split: `pnpm exec vitest run --exclude '**/*.it.test.ts'` / `pnpm exec vitest run .it.test`)
 `client/`: `dev` · `build` · `start` · `test` · `typecheck`
+`mcp/`: `start` · `test` · `typecheck`
 
 ## Testing & CI
 
@@ -141,6 +143,7 @@ path filter — full strategy in **[`TESTING.md`](TESTING.md)**.
 | Suite | Workflow | Needs Docker |
 |-------|----------|--------------|
 | client (vitest + jsdom) | `client.yml` | no |
+| mcp (MCP server, hermetic) | `mcp.yml` | no |
 | server unit (hermetic) | `server-unit.yml` | no |
 | server integration (real Postgres) | `server-integration.yml` | yes |
 | reviewer-core (engine) | `reviewer-core.yml` | no |

@@ -14,7 +14,7 @@ import type { PromptSectionMeta } from '@devdigest/shared';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow, RunSkillRow } from './repository.js';
-import { REVIEW_STRATEGY } from './constants.js';
+import { EMPTY_DIFF_ERROR, REVIEW_STRATEGY } from './constants.js';
 import { runSkillRows, skillsLogLine, taskLine, toPromptSkills } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 import type { EnsureIntentForReview } from '../intent/application-services/ensure-intent.js';
@@ -121,6 +121,14 @@ export class ReviewRunExecutor {
       return;
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
+
+    // Nothing to review: fail fast, before the intent classifier and the agents
+    // (0 LLM tokens) so clients see a failed run instead of "0 findings".
+    if (diff.files.length === 0) {
+      runLog.error(EMPTY_DIFF_ERROR);
+      await failAll(EMPTY_DIFF_ERROR);
+      return;
+    }
 
     // M4 — PR intent: best-effort. A classifier failure (no key, provider or
     // schema error) must never fail the run; we review without the intent block.
