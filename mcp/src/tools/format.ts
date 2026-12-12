@@ -1,4 +1,4 @@
-import type { ConventionListRes, FindingRes, ReviewRes } from '../api/schemas.js';
+import type { BlastRes, ConventionListRes, FindingRes, ReviewRes } from '../api/schemas.js';
 import {
   MAX_CONVENTIONS,
   MAX_OUTPUT_CHARS,
@@ -113,4 +113,47 @@ export function toCompactConventions(list: ConventionListRes, repoFullName: stri
     conventions: out,
     ...(out.length < accepted.length ? { truncated: true } : {}),
   };
+}
+
+/** Compact text for get_blast_radius: summary, degraded marker, one block per changed symbol. */
+export function formatBlast(b: BlastRes, repoFullName: string, prNumber: number): string {
+  const head: string[] = [`${repoFullName}#${prNumber} blast radius: ${b.summary}`];
+  if (b.degraded) {
+    head.push(
+      `DEGRADED (${b.reason ?? 'unknown'}): index incomplete, callers are best-effort — re-sync the index from the PR Overview tab in DevDigest.`,
+    );
+  }
+  const blocks = b.downstream.map((d) => {
+    const lines = [`${d.symbol} (${d.callers.length} callers)`];
+    for (const c of d.callers) lines.push(`  ${c.file}:${c.line} ${c.name}`);
+    if (d.endpoints_affected.length > 0) lines.push(`  endpoints: ${d.endpoints_affected.join(', ')}`);
+    if (d.crons_affected.length > 0) lines.push(`  crons: ${d.crons_affected.join(', ')}`);
+    return lines.join('\n');
+  });
+  const withCallers = new Set(b.downstream.map((d) => d.symbol));
+  const quiet = [...new Set(b.changed_symbols.map((s) => s.name))].filter((n) => !withCallers.has(n));
+  const tail: string[] = [];
+  if (quiet.length > 0) tail.push(`No downstream callers: ${quiet.join(', ')}`);
+  if (b.downstream.length === 0 && b.changed_symbols.length === 0) {
+    tail.push('No indexed symbols in the changed files.');
+  }
+
+  // Reserve room for the tail and the truncation marker so the result stays within budget.
+  const tailText = truncate(tail.join('\n'), 1_000);
+  const budget = MAX_OUTPUT_CHARS - (tailText ? tailText.length + 1 : 0) - 120;
+  let text = head.join('\n');
+  let skipped = 0;
+  blocks.forEach((block, i) => {
+    if (skipped > 0 || (i > 0 && text.length + block.length + 1 > budget)) {
+      skipped++;
+      return;
+    }
+    const room = budget - text.length - 1;
+    text += `\n${i === 0 ? truncate(block, Math.max(room, 0)) : block}`;
+  });
+  if (tailText) text += `\n${tailText}`;
+  if (skipped > 0) {
+    text += `\n… ${skipped} more symbols truncated — open the PR Overview tab in DevDigest.`;
+  }
+  return text;
 }

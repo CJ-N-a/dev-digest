@@ -4,6 +4,8 @@ import {
   Finding,
   Intent,
   BlastRadius,
+  BlastRadiusResponse,
+  BlastDegradedReason,
   Risks,
   PrHistory,
   SmartDiff,
@@ -65,6 +67,39 @@ describe('AI contracts parse fixtures', () => {
       evidence: [{ component: 'untrusted_input', file: 'src/api/public/webhooks.ts', line: 61 }],
     });
     expect(f.trifecta_components).toContain('exfil_path');
+  });
+
+  it('BlastRadiusResponse extends BlastRadius', () => {
+    const fx = {
+      changed_symbols: [{ name: 'a', file: 'src/lib.ts', kind: 'function' }],
+      downstream: [
+        {
+          symbol: 'a',
+          callers: [{ name: 'run', file: 'src/a.ts', line: 3 }],
+          endpoints_affected: ['GET /x'],
+          crons_affected: [],
+        },
+      ],
+      summary: 's',
+      degraded: false,
+      reason: null,
+      repo_full_name: 'acme/api',
+      head_sha: 'abc',
+      caller_facts: { 'src/a.ts': { endpoints: ['GET /x'], crons: [] } },
+    };
+    expect(() => BlastRadiusResponse.parse(fx)).not.toThrow();
+    expect(() => BlastRadiusResponse.parse({ ...fx, reason: 'no_data' })).not.toThrow();
+    expect(() => BlastRadiusResponse.parse({ ...fx, reason: 'other' })).toThrow();
+    const { head_sha: _h, ...noHead } = fx;
+    expect(() => BlastRadiusResponse.parse(noHead)).toThrow();
+    expect(() => BlastRadius.parse(fx)).not.toThrow();
+    expect(BlastDegradedReason.options).toEqual([
+      'flag_off',
+      'index_failed',
+      'index_partial',
+      'repo_too_large',
+      'no_data',
+    ]);
   });
 
   it('Intent / BlastRadius / Risks / PrHistory', () => {
