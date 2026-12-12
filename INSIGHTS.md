@@ -7,6 +7,7 @@ Format: `` - YYYY-MM-DD · <insight> — <why>. Evidence: `path` (`symbol`) `` �
 Hygiene: monthly `/engineering-insights review` (logged under Review log); split into `INSIGHTS-<domain>.md` past ~100 entries.
 
 ## Patterns
+- 2026-12-12 · Record homework demo videos headlessly with `agent-browser record start <file.mp4>` (ffmpeg from Homebrew) and add captions by injecting a fixed overlay div through `agent-browser eval` after every `open` — it produced a 1:46 captioned HW-04 video with no manual screen capture; links with `target=_blank` must be clicked same-tab (remove `target`) because only the active tab is recorded. Evidence: HW-04 session (`record.sh` in the scratchpad), `agent-browser record --help`
 
 ## Mistakes
 - 2026-11-23 · Drop `2>/dev/null` and other redirects from read-only Bash commands that mention an INSIGHTS file — protect-insights.py treats any `>` as a write and blocks the whole command; split the command instead. Evidence: `.claude/hooks/protect-insights.py` (Bash regex)
@@ -14,6 +15,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 - 2026-12-02 · In subagent prompts never let the agent infer user approval (e.g. "being delegated a plan means the user approved it") — the auto-mode classifier denies the Edit as Undermining Oversight; require the task to state approval explicitly instead. Evidence: `.claude/agents/implementer.md` (Input)
 - 2026-12-05 · Never run `./scripts/e2e.sh` while the dev web (`next dev -p 3000`) is up — both `next dev` processes share `client/.next`, and afterwards the dev UI shows "Cannot reach the DevDigest engine at http://localhost:3101" (the e2e API) and the e2e diff flow flakes; stop the dev web, run e2e, then move `client/.next` aside and restart dev. Evidence: `scripts/e2e.sh` (`pnpm exec next dev -p "$WEB_PORT"`), `NEXT_PUBLIC_API_BASE`
 - 2026-12-10 · In implementer runs, write files whose content or path mentions `process.env`, `pnpm-lock.yaml` or `.env.example` with the Write/Edit tools, not Bash heredocs — implementer-guard.py matches the command text and blocks the whole Bash call (hit three times while scaffolding `mcp/`). Evidence: `.claude/hooks/implementer-guard.py`, M6 devdigest-mcp implementer run (`mcp/src/index.ts`, `mcp/.env.example`, `.github/workflows/mcp.yml`)
+- 2026-12-12 · Always pass an absolute path to `agent-browser screenshot` — a relative path resolves against the agent-browser daemon cwd, not the shell cwd, and dropped `pr8.png` into the repo root. Evidence: HW-04 session (`agent-browser screenshot pr8.png`)
 
 ## Decisions
 - 2026-12-02 · Subagent guardrails live in per-agent frontmatter `hooks` (`.claude/hooks/planner-guard.py`, `implementer-guard.py`), not in `permissionMode` — a parent session in auto/acceptEdits mode overrides the subagent's permissionMode, and `disallowedTools: Bash(...)` removes Bash entirely. Test a guard by piping tool JSON to it with CLAUDE_PROJECT_DIR set and checking exit 2. Evidence: `.claude/agents/planner.md` (hooks)
