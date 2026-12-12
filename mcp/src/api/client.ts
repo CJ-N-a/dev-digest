@@ -3,6 +3,7 @@ import { REQUEST_TIMEOUT_MS } from '../constants.js';
 import {
   AgentListRes,
   ApiErrorRes,
+  BlastRes,
   ConventionListRes,
   PullDetailRes,
   PullListRes,
@@ -53,6 +54,9 @@ export class DevDigestApi {
   }
   listReviews(prId: string) {
     return this.request('GET', `/pulls/${encodeURIComponent(prId)}/reviews`, ReviewListRes);
+  }
+  getBlast(prId: string) {
+    return this.request('GET', `/pulls/${encodeURIComponent(prId)}/blast`, BlastRes);
   }
   listConventions(repoId: string) {
     return this.request(

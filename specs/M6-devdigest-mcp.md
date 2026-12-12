@@ -9,11 +9,11 @@ A coding agent (Claude Code, or any MCP client) can review a pull request with D
 
 ## Scope
 - New package `mcp/`: a stdio MCP server (official TypeScript SDK, `McpServer` + `StdioServerTransport`), a thin client of the local HTTP API (`http://127.0.0.1:3001` by default). It never opens the DB and never imports server code.
-- Five tools: `list_agents`, `run_agent_on_pr`, `get_findings`, `get_conventions`, `get_blast_radius` (stub).
+- Five tools: `list_agents`, `run_agent_on_pr`, `get_findings`, `get_conventions`, `get_blast_radius` (implemented in M7).
 - Root `.mcp.json` (project scope) that starts the server; short usage doc.
 
 ## Out of scope
-- `get_blast_radius` implementation (homework, L04 — it will read `repo-intel`).
+- `get_blast_radius` implementation (homework, L04 — it will read `repo-intel`) — done in M7 (`specs/M7-blast-radius.md`).
 - HTTP/Streamable transport, auth, remote use.
 - MCP Tasks, Resources, Prompts (may be added later; not required by the lab).
 - Importing repos/PRs or extracting conventions through MCP — the tools only read what already exists, plus one write: running a review.
@@ -37,7 +37,7 @@ Identifiers are human-friendly: `repo` = `owner/name` as imported in DevDigest; 
 | `run_agent_on_pr` (Review a pull request) | `repo`, `pr`, `agent` | `{run_id\|null, status, verdict, summary?, score?, total_findings, findings: Finding[], truncated?, hint?}` | not readOnly, not idempotent, openWorld (calls an LLM, costs money) — the only write tool |
 | `get_findings` (Get review findings) | `run_id`? or (`repo`, `pr`, `agent`?) — latest completed run; `severity_min`?, `limit`? (default 20) | same shape as `run_agent_on_pr` | readOnly |
 | `get_conventions` (Get repo conventions) | `repo` | `{repo, total, conventions: [{rule, category, evidence?}], truncated?}` (`ConventionItem` has no `title`) — the accepted conventions behind the `repo-conventions` skill (L02 / M3) | readOnly |
-| `get_blast_radius` (PR blast radius (not implemented)) | `repo`, `pr` | always `isError: true`: "not implemented yet (homework L04)" | readOnly |
+| `get_blast_radius` (PR blast radius) | `repo`, `pr` | compact text map (see M7) | readOnly |
 
 `Finding` (compact): `{severity, title, file, line?, message, suggestion?}` — no internal UUIDs except `run_id`, no diff hunks.
 

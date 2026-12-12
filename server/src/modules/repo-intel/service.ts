@@ -383,7 +383,7 @@ export class RepoIntelService implements RepoIntel {
 
     return {
       changedSymbols,
-      callers: callers.slice(0, MAX_CALLERS_PER_SYMBOL),
+      callers: capPerSymbol(callers, MAX_CALLERS_PER_SYMBOL),
       impactedEndpoints: [...endpoints],
       factsByFile,
       degraded: false,
@@ -730,6 +730,22 @@ const JUNK_PATH_PATTERNS = [
 function isJunkPath(path: string): boolean {
   const lower = path.toLowerCase();
   return JUNK_PATH_PATTERNS.some((p) => lower.includes(p));
+}
+
+/**
+ * MAX_CALLERS_PER_SYMBOL is per changed symbol (constants.ts), not global.
+ * Keeps input order (rows are already rank-sorted).
+ */
+function capPerSymbol(rows: BlastCallerRow[], max: number): BlastCallerRow[] {
+  const counts = new Map<string, number>();
+  const out: BlastCallerRow[] = [];
+  for (const r of rows) {
+    const n = counts.get(r.viaSymbol) ?? 0;
+    if (n >= max) continue;
+    counts.set(r.viaSymbol, n + 1);
+    out.push(r);
+  }
+  return out;
 }
 
 /** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */

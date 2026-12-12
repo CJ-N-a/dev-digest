@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ApiError, DevDigestApi } from '../src/api/client.js';
 import { createFakeFetch, unreachableFetch } from './helpers/fake-fetch.js';
-import { REPO } from './helpers/fixtures.js';
+import { BLAST, REPO } from './helpers/fixtures.js';
 
 const api = (f: typeof fetch) => new DevDigestApi({ baseUrl: 'http://127.0.0.1:3001', fetch: f });
 
@@ -49,5 +49,15 @@ describe('DevDigestApi', () => {
     expect(calls[0]).toMatchObject({ method: 'POST', body: { agentId: 'a1' } });
     expect(calls[0]!.headers['content-type']).toBe('application/json');
     for (const c of calls) expect(Object.keys(c.headers).map((h) => h.toLowerCase())).not.toContain('origin');
+  });
+
+  it('getBlast parses the blast map and rejects a wrong shape', async () => {
+    const { fetch, calls } = createFakeFetch({ 'GET /pulls/p1/blast': () => ({ json: BLAST }) });
+    const res = await api(fetch).getBlast('p1');
+    expect(res.downstream[0]!.symbol).toBe('alpha');
+    expect('head_sha' in res).toBe(false);
+    expect(calls[0]!.path).toBe('/pulls/p1/blast');
+    const bad = createFakeFetch({ 'GET /pulls/p1/blast': () => ({ json: { ...BLAST, downstream: undefined } }) });
+    await expect(api(bad.fetch).getBlast('p1')).rejects.toMatchObject({ kind: 'invalid_response' });
   });
 });

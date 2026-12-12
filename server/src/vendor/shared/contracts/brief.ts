@@ -43,6 +43,34 @@ export const BlastRadius = z.object({
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
+export const BlastFileFacts = z.object({
+  endpoints: z.array(z.string()),
+  crons: z.array(z.string()),
+});
+export type BlastFileFacts = z.infer<typeof BlastFileFacts>;
+
+/**
+ * M7 — `GET /pulls/:id/blast`: BlastRadius + index state + data for GitHub
+ * links and the graph view (`caller_facts` = caller files only).
+ */
+export const BlastRadiusResponse = BlastRadius.extend({
+  degraded: z.boolean(),
+  reason: BlastDegradedReason.nullable(),
+  repo_full_name: z.string(),
+  head_sha: z.string(),
+  caller_facts: z.record(z.string(), BlastFileFacts),
+});
+export type BlastRadiusResponse = z.infer<typeof BlastRadiusResponse>;
+
 // ---- Risks ----
 export const RiskSeverity = z.enum(['high', 'medium', 'low']);
 export type RiskSeverity = z.infer<typeof RiskSeverity>;

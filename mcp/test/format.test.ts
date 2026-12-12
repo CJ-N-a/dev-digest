@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_LIMIT, MAX_LIMIT, MAX_OUTPUT_CHARS } from '../src/constants.js';
-import { runningResult, selectFindings, toCompactConventions, toReviewResult, truncate } from '../src/tools/format.js';
-import { CONVENTIONS, REVIEW, makeFindings } from './helpers/fixtures.js';
+import { formatBlast, runningResult, selectFindings, toCompactConventions, toReviewResult, truncate } from '../src/tools/format.js';
+import { BLAST, CONVENTIONS, REVIEW, makeFindings } from './helpers/fixtures.js';
 
 describe('selectFindings', () => {
   it('sorts by severity then file then line and drops dismissed', () => {
@@ -44,5 +44,13 @@ describe('helpers', () => {
     const r = toCompactConventions(CONVENTIONS, 'acme/payments-api');
     expect(r.total).toBe(1);
     expect(r.conventions[0]).toEqual({ rule: 'Use named exports', category: 'style', evidence: 'src/a.ts:3-9' });
+  });
+});
+
+describe('formatBlast', () => {
+  it('lists quiet symbols and the empty-symbols line', () => {
+    expect(formatBlast(BLAST as never, 'acme/x', 7)).toContain('No downstream callers: beta');
+    const empty = { ...BLAST, changed_symbols: [], downstream: [] };
+    expect(formatBlast(empty as never, 'acme/x', 7)).toContain('No indexed symbols in the changed files.');
   });
 });

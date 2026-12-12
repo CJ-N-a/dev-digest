@@ -3,7 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createDevDigestServer } from '../src/server.js';
 import { createFakeFetch } from './helpers/fake-fetch.js';
-import { AGENTS, PULL, PULL_DETAIL, REPO, REVIEW, RUN_DONE, RUN_RUNNING, makeDeps } from './helpers/fixtures.js';
+import { AGENTS, BLAST, PULL, PULL_DETAIL, REPO, REVIEW, RUN_DONE, RUN_RUNNING, makeDeps } from './helpers/fixtures.js';
 
 let client: Client;
 let runPolls = 0;
@@ -14,6 +14,7 @@ beforeAll(async () => {
     'GET /repos/r1/pulls': () => ({ json: [PULL] }),
     'GET /agents': () => ({ json: AGENTS }),
     'GET /pulls/p1': () => ({ json: PULL_DETAIL }),
+    'GET /pulls/p1/blast': () => ({ json: BLAST }),
     'POST /pulls/p1/review': () => ({ json: { runs: [{ run_id: 'run-1', agent_id: 'a1', agent_name: 'General Reviewer' }] } }),
     'GET /runs/run-1': () => ({ json: ++runPolls < 3 ? RUN_RUNNING : RUN_DONE }),
     'GET /pulls/p1/reviews': () => ({ json: [REVIEW] }),
@@ -75,9 +76,15 @@ describe('devdigest MCP server', () => {
     expect((r.structuredContent as { agents: unknown[] }).agents).toHaveLength(2);
   });
 
-  it('get_blast_radius is a plain isError, not a protocol error', async () => {
+  it('get_blast_radius on an unknown repo is a plain isError, not a protocol error', async () => {
     const r = await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'a/b', pr: 1 } });
     expect(r.isError).toBe(true);
+  });
+
+  it('get_blast_radius returns the map as text', async () => {
+    const r = await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/payments-api', pr: 7 } });
+    expect(r.isError).toBeFalsy();
+    expect((r.content as { text: string }[])[0]!.text).toContain('blast radius:');
   });
 
   it('invalid input (limit 999) is rejected', async () => {

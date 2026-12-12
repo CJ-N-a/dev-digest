@@ -10,7 +10,7 @@ Local stdio MCP server that lets a coding agent (Claude Code or any MCP client) 
 | `run_agent_on_pr` | `repo` ("owner/name"), `pr` (number), `agent` (id or name) | `{run_id,status,verdict,summary?,score?,total_findings,findings[],truncated?,hint?}` | writes (starts a run, costs LLM tokens) |
 | `get_findings` | `run_id`, or `repo` + `pr` (+ `agent`); `severity_min?`, `limit?` (default 20, max 50) | same review result | read-only |
 | `get_conventions` | `repo` | `{repo,total,conventions:[{rule,category,evidence?}],truncated?}` (accepted only) | read-only |
-| `get_blast_radius` | `repo`, `pr` | always `isError` (not implemented yet) | read-only |
+| `get_blast_radius` | `repo`, `pr` | compact text: summary, degraded marker, per symbol callers `file:line` + endpoints / crons | read-only |
 
 `run_agent_on_pr` syncs the PR files, starts the run and waits up to 45 s. If the run is still going it returns `{status:"running", run_id}`; call `get_findings` with that `run_id` later.
 
@@ -39,7 +39,7 @@ npx @modelcontextprotocol/inspector mcp/node_modules/.bin/tsx mcp/src/index.ts
 ```
 
 ## Limitations
-- `get_blast_radius` is a stub.
+- `get_blast_radius` reads the repo-intel index; on an unindexed repo it is marked DEGRADED (re-sync from the PR Overview tab).
 - The wait budget is 45 s by default; longer runs finish on the server and are read with `get_findings`.
 
 ## Troubleshooting
