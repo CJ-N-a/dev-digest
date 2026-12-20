@@ -60,7 +60,7 @@ export const BRIEF_LIMITS = {
   reasonChars: 200,
   riskTitleChars: 200,
   explanationChars: 300,
-  outputTokens: 1500,
+  outputTokens: 2500,
 } as const;
 
 /** A brief is out of date once the PR head moved past the commit it was generated for. */

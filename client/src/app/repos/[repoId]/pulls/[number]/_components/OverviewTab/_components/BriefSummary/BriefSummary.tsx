@@ -53,7 +53,19 @@ export function BriefSummary({
       </>
     );
   } else if (loadError && !brief) {
-    body = <ErrorState title={t("loadError")} onRetry={retryLoad} />;
+    // A saved brief that no longer loads (e.g. an old stored shape → 500) must not
+    // trap the user: generating a new one replaces it.
+    body = (
+      <>
+        <ErrorState title={t("loadError")} onRetry={retryLoad} />
+        {errorRow}
+        <div>
+          <Button kind="secondary" icon="Sparkles" loading={pending} disabled={blocked} onClick={generate}>
+            {pending ? t("generating") : t("generate")}
+          </Button>
+        </div>
+      </>
+    );
   } else if (!brief) {
     body = (
       <>

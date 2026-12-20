@@ -195,4 +195,31 @@ describe("BriefSummary: load failure", () => {
     expect(await screen.findByText("Adds retry to the client.")).toBeInTheDocument();
     await waitFor(() => expect(api.get.mock.calls.filter(([u]) => u === "/pulls/p1/brief").length).toBe(2));
   });
+
+  it("a failed read with no brief offers Retry and Generate brief together", async () => {
+    getError = new Error("stored shape is old");
+    mount();
+    expect(await screen.findByText("Couldn't load the PR brief")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Retry/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Generate brief" })).toBeEnabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("Generate brief in the error state sends POST and shows the new brief", async () => {
+    getError = new Error("stored shape is old");
+    api.post.mockResolvedValue({ ...BRIEF, summary: "Replaced brief." });
+    mount();
+    await setupUser().click(await screen.findByRole("button", { name: "Generate brief" }));
+    expect(api.post).toHaveBeenCalledWith("/pulls/p1/brief");
+    expect(await screen.findByText("Replaced brief.")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load the PR brief")).not.toBeInTheDocument();
+  });
+
+  it("a failed generation from the error state shows the API message", async () => {
+    getError = new Error("stored shape is old");
+    api.post.mockRejectedValue(new ApiError("OPENAI_API_KEY is not configured", 500, "config_error"));
+    mount();
+    await setupUser().click(await screen.findByRole("button", { name: "Generate brief" }));
+    expect(await screen.findByText("OPENAI_API_KEY is not configured")).toBeInTheDocument();
+  });
 });

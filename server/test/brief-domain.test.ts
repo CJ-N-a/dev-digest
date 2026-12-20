@@ -273,7 +273,7 @@ describe('groundBrief output caps (AC-67)', () => {
       maxFocus: 10,
       reasonChars: 200,
       riskTitleChars: 200,
-      outputTokens: 1500,
+      outputTokens: 2500,
     });
   });
 });

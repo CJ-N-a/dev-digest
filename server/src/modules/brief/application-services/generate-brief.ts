@@ -1,6 +1,7 @@
 import { AppError, ExternalServiceError, NotFoundError } from '../../../platform/errors.js';
 import { redactSecrets } from '../../../platform/redact.js';
 import { toBriefBlast, toBriefIntent, type PrBriefEntity } from '../domain-model/brief.js';
+import { mergeCuts } from '../domain-model/budget.js';
 import { groundBrief } from '../domain-model/grounding.js';
 import type {
   BriefLog,
@@ -37,7 +38,8 @@ export class GenerateBrief {
     await this.model.ensureReady(provider);
 
     const collected = await this.collector.execute(ctx, prId);
-    const { messages } = buildBriefPrompt(collected);
+    const { messages, cuts, overBudget } = buildBriefPrompt(collected);
+    if (overBudget) log.info('brief input over budget with protected parts only');
 
     const t0 = this.clock();
     let res;
@@ -77,7 +79,7 @@ export class GenerateBrief {
       tokensOut: res.tokensOut,
       costUsd: res.costUsd,
       createdAt: new Date(this.clock()),
-      inputs: collected.inputs,
+      inputs: mergeCuts(collected.inputs, cuts, overBudget),
     };
     await this.store.replace(ctx.workspaceId, entity);
     return { entity };

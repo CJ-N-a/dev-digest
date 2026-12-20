@@ -47,7 +47,10 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={{ ...lineRowFor(ln.kind), ...lineStripe(active[0]?.stripeColor ?? null) }}>
+      <div
+        data-new-line={ln.newNo ?? undefined}
+        style={{ ...lineRowFor(ln.kind), ...lineStripe(active[0]?.stripeColor ?? null) }}
+      >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button

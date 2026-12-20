@@ -346,6 +346,74 @@ describe('GenerateBrief (AC-32, AC-33, AC-60, AC-61, AC-64, AC-65)', () => {
   });
 });
 
+describe('GenerateBrief input budget (AC-55, AC-57, CR-3)', () => {
+  const estReq = (req: Parameters<BriefModel['generate']>[0]) =>
+    Math.ceil(req.messages.reduce((n, m) => n + String(m.content).length, 0) / 4);
+  // the prompt cuts a path at 300 characters, so size is made of several long-path files
+  const longFiles = (n: number) => Array.from({ length: n }, (_, i) => file(`src/${'p'.repeat(250)}_${String(i).padStart(3, '0')}.ts`, null, 1, 0));
+
+  /** Size of the request with only protected parts, for n long-path files. */
+  async function baseTokens(n: number) {
+    const s = setup({ pull: { ...PULL, body: '' }, files: longFiles(n) });
+    await s.generate.execute(CTX, PR, s.log);
+    return estReq(s.generated[0]!);
+  }
+  /** Number of files that makes the protected request about `target` tokens. */
+  async function filesFor(target: number) {
+    const [one, eleven] = [await baseTokens(1), await baseTokens(11)];
+    return Math.max(1, 1 + Math.round((target - one) / ((eleven - one) / 10)));
+  }
+
+  it('AC-55/AC-57: a long description is shortened to fit; the saved brief records it as shortened', async () => {
+    const n = await filesFor(7600);
+    const s = setup({ pull: { ...PULL, body: 'd'.repeat(4000) }, files: longFiles(n) });
+    const { entity } = await s.generate.execute(CTX, PR, s.log);
+    expect(s.calls.generate).toBe(1);
+    expect(estReq(s.generated[0]!)).toBeLessThanOrEqual(8000);
+    expect(status(entity.inputs, 'description')).toEqual({
+      kind: 'description',
+      ref: null,
+      status: 'shortened',
+      note: 'shortened for the input budget',
+    });
+  });
+
+  it('AC-57: when even the short description does not fit it is recorded left_out and absent from the request', async () => {
+    const n = await filesFor(7900);
+    const s = setup({ pull: { ...PULL, body: 'd'.repeat(4000) }, files: longFiles(n) });
+    const { entity } = await s.generate.execute(CTX, PR, s.log);
+    expect(estReq(s.generated[0]!)).toBeLessThanOrEqual(8000);
+    expect(s.generated[0]!.messages.map((m) => String(m.content)).join('\n')).not.toContain('dddddddddd');
+    expect(status(entity.inputs, 'description')).toMatchObject({ status: 'left_out', note: 'left out for the input budget' });
+  });
+
+  it('a request within the budget records no budget cut', async () => {
+    const s = setup();
+    const { entity } = await s.generate.execute(CTX, PR, s.log);
+    expect(entity.inputs.filter((i) => ['shortened', 'left_out'].includes(i.status))).toEqual([]);
+    expect(entity.inputs.some((i) => i.status === 'incomplete')).toBe(false);
+  });
+
+  it('CR-3: protected parts alone over the budget: the request is still sent once, cuttable inputs are left out, files is recorded incomplete', async () => {
+    const s = setup({
+      pull: { ...PULL, body: 'd'.repeat(4000) },
+      files: [...longFiles(205)].map((f) => ({ ...f, additions: 10 })),
+      blast: blastView(),
+    });
+    const { entity } = await s.generate.execute(CTX, PR, s.log);
+    expect(s.calls.generate).toBe(1);
+    expect(s.calls.replace).toBe(1);
+    expect(estReq(s.generated[0]!)).toBeGreaterThan(8000);
+    expect(status(entity.inputs, 'description')).toMatchObject({ status: 'left_out' });
+    expect(status(entity.inputs, 'blast')).toMatchObject({ status: 'left_out' });
+    const overshoot = entity.inputs.find((i) => i.kind === 'files' && i.status === 'incomplete');
+    expect(overshoot).toMatchObject({ ref: null, note: 'request over the input budget: only protected parts remain' });
+    // the files entry from collection (205 files, 5 not shown) is kept too
+    expect(entity.inputs.find((i) => i.kind === 'files' && i.ref === '205 files')).toMatchObject({ status: 'shortened' });
+    expect(s.logs.some((l) => l.level === 'info' && l.msg.includes('over budget'))).toBe(true);
+  });
+});
+
 describe('GetBrief (AC-30, AC-31, AC-35, AC-38)', () => {
   const stored = (headSha: string): PrBriefEntity => ({
     prId: PR,

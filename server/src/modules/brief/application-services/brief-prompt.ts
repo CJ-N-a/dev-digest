@@ -1,6 +1,7 @@
 import { approxTokens, type ChatMessage, type PromptSectionMeta, type SectionName } from '@devdigest/shared';
 import { wrapUntrusted } from '@devdigest/reviewer-core';
 import { redactSecrets } from '../../../platform/redact.js';
+import { BRIEF_BUDGET_TOKENS, PART_SEPARATOR, fitBudget, type BudgetCut, type BudgetPart } from '../domain-model/budget.js';
 import { formatRange } from '../domain-model/ranges.js';
 import type { CollectedBriefInputs } from './collect-brief-inputs.js';
 
@@ -8,6 +9,10 @@ import type { CollectedBriefInputs } from './collect-brief-inputs.js';
 export interface BuiltBriefPrompt {
   messages: ChatMessage[];
   sections: PromptSectionMeta[];
+  /** Inputs shortened or left out to fit the budget (AC-57). */
+  cuts: BudgetCut[];
+  /** Only protected parts remain and the request still exceeds the budget (CR-3). */
+  overBudget: boolean;
 }
 
 const SYSTEM =
@@ -41,23 +46,31 @@ const wrap = (label: string, text: string) => {
   return wrapUntrusted(label, t);
 };
 
-interface Part {
+interface Part extends BudgetPart {
   name: SectionName;
   source: PromptSectionMeta['source'];
-  text: string;
 }
+
+/** Description shortened to this many characters when the budget needs room. */
+const SHORT_DESCRIPTION_CHARS = 1000;
 
 /** Pure: build the brief messages + a per-section size breakdown (for logs). No diff text enters. */
 export function buildBriefPrompt(c: CollectedBriefInputs): BuiltBriefPrompt {
   const parts: Part[] = [];
 
-  parts.push({ name: 'pr_title', source: 'pull_request', text: `## Title\n${wrap('pr-title', c.title)}` });
+  parts.push({ name: 'pr_title', kind: 'title', ref: null, cutRank: null, source: 'pull_request', text: `## Title\n${wrap('pr-title', c.title)}` });
 
   if (c.description) {
+    const section = (t: string) => `## Description\n${wrap('pr-description', t)}`;
     parts.push({
       name: 'pr_description',
+      kind: 'description',
+      ref: null,
+      cutRank: 3,
       source: 'pull_request',
-      text: `## Description\n${wrap('pr-description', c.description)}`,
+      text: section(c.description),
+      levels:
+        c.description.length > SHORT_DESCRIPTION_CHARS ? [section(c.description.slice(0, SHORT_DESCRIPTION_CHARS))] : [],
     });
   }
 
@@ -71,24 +84,40 @@ export function buildBriefPrompt(c: CollectedBriefInputs): BuiltBriefPrompt {
     ];
     parts.push({
       name: 'pr_intent',
+      kind: 'intent',
+      ref: null,
+      cutRank: null,
       source: 'intent_store',
       text: `## Intent\n${wrap('pr-intent', lines.join('\n'))}`,
     });
   }
 
   if (c.blast) {
-    const lines: string[] = [];
-    for (const s of c.blast.changedSymbols) lines.push(`changed: ${oneLine(s.name)} (${oneLine(s.kind)}) in ${oneLine(s.file)}`);
-    for (const d of c.blast.downstream) {
-      for (const k of d.callers) lines.push(`caller of ${oneLine(d.symbol)}: ${oneLine(k.name)} ${oneLine(k.file)}:${k.line}`);
-      for (const e of d.endpointsAffected) lines.push(`endpoint affected by ${oneLine(d.symbol)}: ${oneLine(e)}`);
-      for (const e of d.cronsAffected) lines.push(`cron affected by ${oneLine(d.symbol)}: ${oneLine(e)}`);
-    }
-    lines.push(`Totals: ${c.blast.summary}`);
+    const b = c.blast;
+    // `keep` = callers kept per symbol; callers are ranked, so the last ones go first (AC-56 step 4).
+    const blastText = (keep: number) => {
+      const lines: string[] = [];
+      for (const s of b.changedSymbols) lines.push(`changed: ${oneLine(s.name)} (${oneLine(s.kind)}) in ${oneLine(s.file)}`);
+      for (const d of b.downstream) {
+        for (const k of d.callers.slice(0, keep)) lines.push(`caller of ${oneLine(d.symbol)}: ${oneLine(k.name)} ${oneLine(k.file)}:${k.line}`);
+        for (const e of d.endpointsAffected) lines.push(`endpoint affected by ${oneLine(d.symbol)}: ${oneLine(e)}`);
+        for (const e of d.cronsAffected) lines.push(`cron affected by ${oneLine(d.symbol)}: ${oneLine(e)}`);
+      }
+      lines.push(`Totals: ${b.summary}`);
+      return `## Blast radius\n${wrap('blast-radius', lines.join('\n'))}`;
+    };
+    const maxCallers = Math.max(0, ...b.downstream.map((d) => d.callers.length));
+    const levels: string[] = [];
+    if (maxCallers > 1) levels.push(blastText(Math.ceil(maxCallers / 2)));
+    if (maxCallers > 0) levels.push(blastText(0));
     parts.push({
       name: 'callers',
+      kind: 'blast',
+      ref: null,
+      cutRank: 4,
       source: 'repo_intel',
-      text: `## Blast radius\n${wrap('blast-radius', lines.join('\n'))}`,
+      text: blastText(Number.POSITIVE_INFINITY),
+      levels,
     });
   }
 
@@ -103,6 +132,9 @@ export function buildBriefPrompt(c: CollectedBriefInputs): BuiltBriefPrompt {
     lines.push(`Totals (files shown): ${c.files.length} files, +${totalAdd} -${totalDel}`);
     parts.push({
       name: 'diff_stats',
+      kind: 'files',
+      ref: null,
+      cutRank: null,
       source: 'pr_files',
       text:
         '## Changed files (path | role | additions deletions | changed new-side line ranges)\n' +
@@ -111,15 +143,34 @@ export function buildBriefPrompt(c: CollectedBriefInputs): BuiltBriefPrompt {
   }
 
   if (c.findings.length > 0) {
-    const lines = c.findings.map(
-      (f) => `- ${f.severity} | ${oneLine(redactSecrets(f.title))} | ${oneLine(f.file)}:${f.startLine}`,
-    );
+    const section = (list: typeof c.findings) =>
+      '## Current review findings (severity | title | file:line)\n' +
+      wrap(
+        'findings',
+        list
+          .map((f) => `- ${f.severity} | ${oneLine(redactSecrets(f.title))} | ${oneLine(f.file)}:${f.startLine}`)
+          .join('\n'),
+      );
+    // Cut order (AC-56 step 5): SUGGESTION first, then WARNING; CRITICAL goes last.
+    const noSuggestions = c.findings.filter((f) => f.severity !== 'SUGGESTION');
+    const onlyCritical = c.findings.filter((f) => f.severity === 'CRITICAL');
+    const levels: string[] = [];
+    if (noSuggestions.length > 0 && noSuggestions.length < c.findings.length) levels.push(section(noSuggestions));
+    if (onlyCritical.length > 0 && onlyCritical.length < noSuggestions.length) levels.push(section(onlyCritical));
     parts.push({
       name: 'findings',
+      kind: 'findings',
+      ref: null,
+      cutRank: 5,
       source: 'pull_request',
-      text: `## Current review findings (severity | title | file:line)\n${wrap('findings', lines.join('\n'))}`,
+      text: section(c.findings),
+      levels,
     });
   }
+
+  // AC-55/AC-56: cut until system + user fit. Protected parts stay even when still over (CR-3).
+  const fit = fitBudget(SYSTEM.length, parts, BRIEF_BUDGET_TOKENS);
+  const kept = fit.parts as Part[];
 
   const meta = (name: SectionName, source: PromptSectionMeta['source'], text: string): PromptSectionMeta => ({
     name,
@@ -130,8 +181,10 @@ export function buildBriefPrompt(c: CollectedBriefInputs): BuiltBriefPrompt {
   return {
     messages: [
       { role: 'system', content: SYSTEM },
-      { role: 'user', content: parts.map((p) => p.text).join('\n\n') },
+      { role: 'user', content: kept.map((p) => p.text).join(PART_SEPARATOR) },
     ],
-    sections: [meta('system', 'static', SYSTEM), ...parts.map((p) => meta(p.name, p.source, p.text))],
+    cuts: fit.cuts,
+    overBudget: fit.overBudget,
+    sections: [meta('system', 'static', SYSTEM), ...kept.map((p) => meta(p.name, p.source, p.text))],
   };
 }

@@ -194,7 +194,7 @@ d('brief module', () => {
     // one structured call with the spec's limits; the finding rationale never leaves
     expect(structuredCalls()).toHaveLength(1);
     const req = structuredCalls()[0]!.req as Record<string, unknown> & { messages: { content: string }[] };
-    expect(req).toMatchObject({ schemaName: 'BriefModelOutput', maxTokens: 1500, maxRetries: 1, model: 'gpt-4.1' });
+    expect(req).toMatchObject({ schemaName: 'BriefModelOutput', maxTokens: 2500, maxRetries: 1, model: 'gpt-4.1' });
     expect(JSON.stringify(req.messages)).not.toContain('RATIONALE_SECRET_MARK');
   });
 
