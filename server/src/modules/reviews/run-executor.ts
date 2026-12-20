@@ -15,9 +15,17 @@ import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow, RunSkillRow } from './repository.js';
 import { EMPTY_DIFF_ERROR, REVIEW_STRATEGY } from './constants.js';
-import { runSkillRows, skillsLogLine, taskLine, toPromptSkills } from './helpers.js';
+import {
+  documentsLogLine,
+  runSkillRows,
+  skillsLogLine,
+  skippedDocumentLogLine,
+  taskLine,
+  toPromptSkills,
+} from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 import type { EnsureIntentForReview } from '../intent/application-services/ensure-intent.js';
+import type { ResolveRunDocuments } from '../project-context/application-services/resolve-run-documents.js';
 
 /** What `EnsureIntentForReview` hands back to a run. */
 type IntentResult = Awaited<ReturnType<EnsureIntentForReview['execute']>>;
@@ -59,6 +67,7 @@ export class ReviewRunExecutor {
     private repo: ReviewRepository,
     private agents: Container['agentsRepo'],
     private ensureIntent: Pick<EnsureIntentForReview, 'execute'>,
+    private resolveDocuments: Pick<ResolveRunDocuments, 'execute'>,
   ) {}
 
   /**
@@ -228,6 +237,21 @@ export class ReviewRunExecutor {
       runSkills = runSkillRows(loadedSkills);
       runLog.info(skillsLogLine(promptSkills));
 
+      // Project context: the agent's documents + its skills' documents, read now.
+      // A thrown (database) error fails only this run.
+      let documents: Awaited<ReturnType<ResolveRunDocuments['execute']>>;
+      try {
+        documents = await this.resolveDocuments.execute({
+          workspaceId,
+          agentId: agent.id,
+          repo: { id: repo.id, clonePath: repo.clonePath },
+        });
+      } catch (err) {
+        throw new Error(`Failed to read document sets: ${(err as Error).message}`);
+      }
+      runLog.info(documentsLogLine(documents.included.length, documents.skipped.length, documents.tokens));
+      for (const s of documents.skipped) runLog.info(skippedDocumentLogLine(s.path, s.reason));
+
       // Resolve the agent's LLM provider. (container.llm throws if the provider
       // key is missing — caught below and persisted as a failed run.)
       const llm = await runLog.step(
@@ -273,6 +297,8 @@ export class ReviewRunExecutor {
         strategy: agent.strategy ?? REVIEW_STRATEGY,
         // M2 — formatted skill blocks; the engine puts them in every call.
         ...(promptSkills.length > 0 ? { skills: promptSkills } : {}),
+        // Project context documents (path + full text); omitted when none.
+        ...(documents.included.length > 0 ? { specs: documents.included } : {}),
         // T1.3 — pass the callers digest only when we built one. assemblePrompt
         // omits the section when this is empty/undefined.
         ...(callersDigest ? { callers: callersDigest } : {}),
@@ -406,7 +432,8 @@ export class ReviewRunExecutor {
         ],
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: documents.included.map((d) => d.path),
+        ...(documents.skipped.length > 0 ? { specs_skipped: documents.skipped } : {}),
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DocumentSkipReason } from './context.js';
 
 /**
  * Run trace. The ENTIRE trace of one run is persisted as a SINGLE
@@ -142,6 +143,8 @@ export const RunTrace = z.object({
   raw_output: z.string(),
   memory_pulled: z.array(MemoryPulled),
   specs_read: z.array(z.string()),
+  /** Project-context documents left out of the run, with the reason. */
+  specs_skipped: z.array(z.object({ path: z.string(), reason: DocumentSkipReason })).optional(),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

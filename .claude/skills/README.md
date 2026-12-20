@@ -19,6 +19,8 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [security](security/SKILL.md) | Full-stack | OWASP Top 10:2025, auth, injection, uploads, secrets |
 | [mermaid-diagram](mermaid-diagram/SKILL.md) | Shared | Mermaid diagrams in markdown (flowcharts, sequence, ERD, …) |
 | [engineering-insights](engineering-insights/SKILL.md) | Shared | Read the module's INSIGHTS.md at task start; record verified, non-obvious findings at task end |
+| [implement](implement/SKILL.md) | Shared | `/implement <plan> [+tests]` only (`disable-model-invocation: true`): runs an approved plan through implementer → reviews and fixes → plan-verifier |
+| [retro](retro/SKILL.md) | Shared | `/retro [deep]` only (`disable-model-invocation: true`): session retrospective with module insights and improvement proposals → chat + `docs/retro/ledger.md` |
 | [pr-self-review](pr-self-review/SKILL.md) | Shared | `/pr-self-review` only (`disable-model-invocation: true`): branch diff vs main → loads frontend/backend skills for changed packages → checklist review |
 
 ## What Are Skills?

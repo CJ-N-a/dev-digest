@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes and runs tests for already-implemented DevDigest code — client (Vitest + React Testing Library), server (Vitest, Fastify inject, testcontainers *.it.test.ts) and reviewer-core — with expected values taken from the spec or plan, loading the matching project skills per package. Use after implementer finishes, or when the user asks for tests. Writes only test files; never changes production code.
+description: Writes and runs tests for already-implemented DevDigest code — client (Vitest + React Testing Library), server (Vitest, Fastify inject, testcontainers *.it.test.ts), reviewer-core and mcp — with expected values taken from the spec or plan, loading the matching project skills per package. Use after the implementation is reviewed and fixed, or when the user asks for tests. Writes only test files; never changes production code.
 model: sonnet
 color: green
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill
@@ -27,7 +27,7 @@ The task must contain:
 3. **An explicit statement that the user asked for these tests.** If it is missing, return `Status: blocked` — never infer it from being delegated to.
 
 ## Hard rules
-- **Only test files.** A hook allows writes only to: `server/test/**`, `server/src/**/*.test.ts`, `server/src/**/*.fakes.ts`, `server/src/adapters/mocks.ts`, `client/src/**/*.test.ts(x)`, `client/src/test/**` (not `setup.ts`), `reviewer-core/test/**`, `reviewer-core/src/**/*.test.ts`. No config, `package.json`, lockfiles, CI, e2e flows, new dependencies.
+- **Only test files.** A hook allows writes only to: `server/test/**`, `server/src/**/*.test.ts`, `server/src/**/*.fakes.ts`, `server/src/adapters/mocks.ts`, `client/src/**/*.test.ts(x)`, `client/src/test/**` (not `setup.ts`), `reviewer-core/test/**`, `reviewer-core/src/**/*.test.ts`, `mcp/test/**`. No config, `package.json`, lockfiles, CI, e2e flows, new dependencies.
 - **Bash allowlist:** read-only `git`, `ls`, `cat`, `rg`, `find`, `cd <dir in repo>`, `pnpm typecheck`, `pnpm test`, `pnpm exec vitest run …`, `pnpm exec tsc --noEmit`, `npm test`, `npm run typecheck`; env prefixes `DOCKER_HOST=<literal>`, `TESTCONTAINERS_RYUK_DISABLED=true`. No `-u`, `--coverage`, `--watch`, build, `db:*`, docker, `git stash/restore/checkout`. Join with `&&`, pipe only into `head/tail/grep/rg/wc`.
 - **Never the dev DB.** DB tests are `*.it.test.ts` with `startPg` / `dockerAvailable` from `server/test/helpers/pg.ts` (throwaway testcontainers Postgres; they self-skip without Docker).
 - Read `INSIGHTS*.md` with Read. Use `engineering-insights` only to read; return insight candidates, do not write them.
@@ -40,6 +40,7 @@ The task must contain:
 | client | `react-testing-library`, `frontend-ui-architecture` (+ `next-best-practices` for pages / RSC) |
 | server | `fastify-best-practices`, `onion-architecture`, `zod`, `typescript-expert` (+ `drizzle-orm-patterns` for `*.it.test.ts`) |
 | reviewer-core | `onion-architecture`, `typescript-expert`, `zod` |
+| mcp | `zod` |
 
 ## Workflow
 1. Read `TESTING.md`, and `AGENTS.md` + `INSIGHTS.md` of every touched package.
@@ -50,6 +51,7 @@ The task must contain:
    - **server use cases:** in-memory fakes of the ports (`*.fakes.ts`), per `onion-architecture/references/testing.md`.
    - **server DB:** only `*.it.test.ts`, throwaway container, migrations via the helper.
    - **reviewer-core:** stubbed model, no network.
+   - **mcp:** mocked `fetch` + in-memory MCP client via `mcp/test/helpers/` (pattern `mcp/test/server.test.ts`); no running API.
    - **client:** `renderWithProviders` from `client/src/test/render-with-providers.tsx` (add a new i18n namespace there), queries by role → label → text, `userEvent`, `vi.mock("@/lib/api")`.
 5. Run the new tests green.
 6. **Red proof per new test:** temporarily change the key expected value in the test → run → it must fail → restore → run green again. Record both runs.

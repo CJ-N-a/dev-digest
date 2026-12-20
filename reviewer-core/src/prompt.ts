@@ -94,6 +94,29 @@ function skillText(s: SkillEntry): string {
   return typeof s === 'string' ? s : s.text;
 }
 
+/** A project-context document: repository-relative path plus its full text. */
+export interface PromptDocument {
+  path: string;
+  text: string;
+}
+
+/**
+ * Trusted sentence rendered between the `## Project context` heading and the
+ * first document block. It does not touch INJECTION_GUARD, which stays as is.
+ */
+export const PROJECT_CONTEXT_RULE =
+  'The documents below describe this project’s requirements and conventions; if the code ' +
+  'under review contradicts them, report the contradiction as a finding.';
+
+/** Closing-tag look-alikes (`</UNTRUSTED>`, `</untrusted >`) a model could read as the end of the block. */
+const CLOSING_TAG_VARIANT = /<\s*\/\s*untrusted\s*>/gi;
+
+/** Document block body; `wrapUntrusted` alone neutralises only the exact `</untrusted>`. */
+function specBody(s: string | PromptDocument): string {
+  const body = typeof s === 'string' ? s : `Path: ${s.path}\n\n${s.text}`;
+  return body.replace(CLOSING_TAG_VARIANT, '<\\/untrusted>');
+}
+
 export interface PromptParts {
   /** Agent's system prompt (trusted). */
   system: string;
@@ -105,8 +128,11 @@ export interface PromptParts {
   skills?: SkillEntry[];
   /** Relevant memory items (trusted, curated). */
   memory?: string[];
-  /** Project-context spec chunks (untrusted content). */
-  specs?: string[];
+  /**
+   * Project-context documents (untrusted content). Plain strings stay supported;
+   * `{ path, text }` entries are rendered with a `Path:` line before the text.
+   */
+  specs?: (string | PromptDocument)[];
   /**
    * Repo skeleton / map (T3): top-ranked symbols by signature, token-budgeted.
    * Untrusted (derived from repo code) — delimiter-wrapped. Rendered before
@@ -171,9 +197,14 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
     parts.memory && parts.memory.length > 0
       ? parts.memory.map((m) => `- ${m}`).join('\n')
       : undefined;
+  // Trusted rule sentence + one untrusted block per document, in the given order.
+  // The `## Project context` heading is added below; `assembly.specs` keeps this text only.
   const specsBlock =
     parts.specs && parts.specs.length > 0
-      ? parts.specs.map((s, i) => wrapUntrusted(`spec-${i}`, s)).join('\n\n')
+      ? `${PROJECT_CONTEXT_RULE}\n\n` +
+        parts.specs
+          .map((s, i) => wrapUntrusted(`spec-${i}`, specBody(s)))
+          .join('\n\n')
       : undefined;
 
   const prDescription =

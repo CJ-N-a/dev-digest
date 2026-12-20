@@ -4,6 +4,44 @@ import { isAbsolute, resolve, sep } from 'node:path';
 /** Upper bound for a single file read off a checkout (sources, configs, docs). */
 export const MAX_CHECKOUT_FILE_BYTES = 2 * 1024 * 1024;
 
+export type ContainedTextResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: 'missing' | 'too_large' | 'unreadable' };
+
+/**
+ * Like `readContainedFile`, but says why a read was refused.
+ * - `missing`: no such file, or no clone at all (ENOENT/ENOTDIR);
+ * - `too_large`: above `maxBytes`;
+ * - `unreadable`: escapes the clone, not a regular file, NUL byte, invalid
+ *   UTF-8, or any other I/O error.
+ * A leading byte order mark is kept in the text.
+ */
+export async function readContainedText(
+  cloneRoot: string,
+  rel: string,
+  opts: { maxBytes?: number } = {},
+): Promise<ContainedTextResult> {
+  const maxBytes = opts.maxBytes ?? MAX_CHECKOUT_FILE_BYTES;
+  if (!rel || isAbsolute(rel) || rel.includes('\0')) return { ok: false, reason: 'unreadable' };
+  try {
+    const realRoot = await realpath(cloneRoot);
+    const real = await realpath(resolve(realRoot, rel));
+    if (real === realRoot || !real.startsWith(realRoot.endsWith(sep) ? realRoot : realRoot + sep)) {
+      return { ok: false, reason: 'unreadable' };
+    }
+    const info = await stat(real);
+    if (!info.isFile()) return { ok: false, reason: 'unreadable' };
+    if (info.size > maxBytes) return { ok: false, reason: 'too_large' };
+    const buf = await readFile(real);
+    if (buf.length > maxBytes) return { ok: false, reason: 'too_large' };
+    if (buf.includes(0)) return { ok: false, reason: 'unreadable' };
+    return { ok: true, text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf) };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    return { ok: false, reason: code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'unreadable' };
+  }
+}
+
 /**
  * Read a repository-relative file from a clone, or `null` when it can't be
  * read safely. A cloned repo is untrusted input — it can commit a symlink such

@@ -1,0 +1,12 @@
+{
+  "name": "Project Context opens from the sidebar",
+  "description": "From the PR list, clicks the Project Context sidebar item and confirms the active repository's page opens. The seeded repo has no local copy, so the page shows its 'not cloned' state (AC-1, AC-17).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "PR list of the active repo reached" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR list settles" },
+    { "cmd": ["find", "text", "Project Context", "click"], "label": "click the sidebar item" },
+    { "cmd": ["wait", "--url", "/context"], "label": "context route reached" },
+    { "cmd": ["wait", "--text", "Repository not cloned yet"], "label": "page of the seeded repo is rendered" }
+  ]
+}

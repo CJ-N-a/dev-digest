@@ -14,6 +14,7 @@ Project documentation beyond the package READMEs, organised by reader need ([Di�
 | `docs/how-to/<task>.md` | how-to | goal-oriented recipes (e.g. run integration tests on Colima, add a reviewer agent) | new, on first use |
 | `<package>/docs/<topic>.md` | reference | package-only deep dives (data model, module internals), per each package's `docs/README.md` | existing folders |
 | `docs/agent-prompts/`, `docs/experiments/`, `docs/skills-import/`, `docs/improvement-plan-*.md` | — | read-only for doc-writer; link to them | existing |
+| `docs/retro/ledger.md` | — | session retrospectives, written only by the `/retro` skill; read-only for doc-writer | existing |
 | `specs/`, `specs/plans/`, `INSIGHTS*.md`, `AGENTS.md` | — | never documentation targets | existing |
 
 ## Pages
@@ -23,5 +24,6 @@ Project documentation beyond the package READMEs, organised by reader need ([Di�
 - [M3 API contract experiment](experiments/m3-api-contract/RESULTS.md) — results.
 - [Skills import fixtures](skills-import/README.md) — sample skills for the import flow.
 - [Improvement plan 2026-11-28](improvement-plan-2026-11-28.md) — historical record.
+- [Retro ledger](retro/ledger.md) — session retrospectives and improvement proposals.
 
 Package-level docs: [server](../server/docs/README.md) · [client](../client/docs/README.md) · [reviewer-core](../reviewer-core/docs/README.md).

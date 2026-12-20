@@ -111,6 +111,9 @@ describe('ReviewRunExecutor — skills in the prompt (M2)', () => {
       execute: async () => {
         throw new Error('intent not available in this test');
       },
+    }, {
+      // Project context: no documents in this test.
+      execute: async () => ({ included: [], skipped: [], tokens: 0 }),
     });
     return { exec, llm, repo, inserted, traces, statuses };
   }

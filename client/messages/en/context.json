@@ -1,24 +1,79 @@
 {
-  "title": "Project Context",
-  "chunks": "{count} chunks",
-  "reindex": "Re-index",
-  "indexing": "Indexing…",
-  "resync": "Resync",
-  "resyncing": "Resyncing…",
-  "indexStatus": "Index status: {status}",
-  "loadError": "Couldn’t load specs",
-  "kb": "{kb}kb",
-  "empty": {
-    "title": "No spec files yet",
-    "body": "Drop your PRDs, tech specs, and acceptance criteria under .devdigest/specs/. Every agent and the PR brief read them as grounding context."
+  "page": {
+    "crumb": "Project Context",
+    "heading": "Project Context",
+    "subtitle": "Markdown documents in the local copy of this repository. Attach them to agents and skills in their Context tab.",
+    "repoFallback": "repository"
   },
-  "mode": {
-    "preview": "preview",
-    "edit": "edit"
+  "resync": {
+    "button": "Resync",
+    "running": "Resyncing…",
+    "started": "Resync started. The list is re-read every few seconds for a minute.",
+    "failedTitle": "Resync failed",
+    "failedBody": "The local copy could not be updated. The list below is unchanged."
   },
-  "editor": {
-    "loadError": "Couldn’t load spec",
-    "save": "Save",
-    "saving": "Saving…"
+  "list": {
+    "label": "Documents",
+    "summary": "{count, plural, one {# file} other {# files}} · ≈ {tokens, number} tokens total",
+    "tokens": "≈ {count, number} tokens",
+    "loadError": "Couldn’t load documents",
+    "notCloned": {
+      "title": "Repository not cloned yet",
+      "body": "The local copy of this repository does not exist yet. Try again in a moment."
+    },
+    "empty": {
+      "title": "No documents found",
+      "body": "Every Markdown file (.md) in the local copy is listed, except files inside node_modules, vendor, dist, build, out, coverage and hidden folders (other than .devdigest)."
+    }
+  },
+  "pane": {
+    "tokens": "≈ {count, number} tokens",
+    "usedBy": "{count, plural, one {Used by # agent} other {Used by # agents}}",
+    "noTokens": "no estimate",
+    "statusBody": {
+      "missing": "This file no longer exists in the local copy.",
+      "too_large": "This file is larger than 2 MB and cannot be shown or sent to a run.",
+      "unreadable": "This file cannot be read as text."
+    }
+  },
+  "label": {
+    "specs": "specs",
+    "docs": "docs",
+    "insights": "insights"
+  },
+  "status": {
+    "ok": "Ok",
+    "missing": "Missing",
+    "too_large": "Too large",
+    "unreadable": "Unreadable"
+  },
+  "document": {
+    "loadError": "Couldn’t load the document",
+    "empty": "This document is empty."
+  },
+  "tab": {
+    "title": "Project context",
+    "attachedOfAgent": "{attached} of {total} attached",
+    "attachedOfSkill": "{attached} attached",
+    "orderHint": "Attached documents are sent in full, in this order, under “Project context”. Drag a handle, or press ↑/↓ on it, to reorder.",
+    "filterPlaceholder": "Filter documents…",
+    "noMatch": "No documents match the filter.",
+    "noDocuments": "This repository has no Markdown documents yet.",
+    "loadError": "Couldn’t load the documents or the document set.",
+    "saveError": "Couldn’t save the document set. It was restored to the last saved state.",
+    "reorder": "Reorder {path}",
+    "reorderHint": "Drag, or press ↑/↓",
+    "tokens": "≈ {count, number} tokens",
+    "preview": "Preview {path}",
+    "previewTitle": "Preview",
+    "totalAgent": "A run on this repository gets ≈ {tokens, number} tokens of documents.",
+    "totalSkill": "Attached documents: ≈ {tokens, number} tokens.",
+    "inherited": "{count, plural, one {# document} other {# documents}} (≈ {tokens, number} tokens) come only from the agent’s skills.",
+    "strategyNote": "With this review strategy the documents may be sent again with every request.",
+    "tooLarge": "The documents are large. The prompt may become expensive or exceed the model’s limit.",
+    "noRepoTitle": "No repository yet",
+    "noRepoBody": "Add a repository to attach its documents.",
+    "noRepoCta": "Add a repository",
+    "reposLoadError": "Couldn’t load the repositories."
   }
 }

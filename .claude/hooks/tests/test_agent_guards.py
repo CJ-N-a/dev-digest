@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.dont_write_bytecode = True
@@ -16,8 +17,8 @@ HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(HOOKS))
 
 
-def run_guard(name, payload):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=ROOT)
+def run_guard(name, payload, root=ROOT):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root)
     p = subprocess.run(
         [sys.executable, os.path.join(HOOKS, f"{name}-guard.py")],
         input=json.dumps(payload), capture_output=True, text=True, env=env, timeout=10,
@@ -39,6 +40,11 @@ def edit(path, old="a", new="b"):
 
 def read(path):
     return {"tool_name": "Read", "tool_input": {"file_path": path}}
+
+
+def agent(kind=None):
+    inp = {"description": "d", "prompt": "p"}
+    return {"tool_name": "Agent", "tool_input": dict(inp, subagent_type=kind) if kind else inp}
 
 
 class GuardCase(unittest.TestCase):
@@ -160,11 +166,14 @@ class TestWriterGuardTest(GuardCase):
         edit("client/src/test/render-with-providers.tsx"),
         write("reviewer-core/test/x.test.ts"),
         write(f"{ROOT}/reviewer-core/src/prompt.test.ts"),
+        write("mcp/test/x.test.ts"),
+        bash("cd mcp && pnpm test"),
         bash("cd server && pnpm exec vitest run test/foo.test.ts -t \"returns 409\""),
         bash("cd client && pnpm typecheck"),
     ]
     DENY = COMMON_DENY + [
         edit("server/src/app.ts"),
+        edit("mcp/src/server.ts"),
         edit("client/src/test/setup.ts"),
         edit("client/vitest.config.ts"),
         edit("server/package.json"),
@@ -184,6 +193,69 @@ class TestWriterGuardTest(GuardCase):
         bash("cd server && pnpm arch:check"),
         bash("echo x > server/test/a.test.ts"),
     ]
+
+
+INSTALLS = [bash("pnpm install"), bash("npm ci")]  # implementer may install from the lockfile
+
+
+class ImplementerGuardTest(GuardCase):
+    GUARD = "implementer"
+    ALLOW = COMMON_ALLOW + INSTALLS + [
+        edit("server/src/app.ts"),
+        write("mcp/src/tools/x.ts", "process.env.X"),
+        write("server/.env.example"),
+        write("e2e/specs/x.flow.json"),
+        edit("server/AGENTS.md"),
+        bash("cd server && pnpm typecheck 2>&1 | tail -15 && pnpm arch:check | tail -3"),
+        bash("cd server && pnpm exec vitest run test/foo.test.ts"),
+        bash("cd server && pnpm db:generate"),
+        bash("cd mcp && pnpm test"),
+        bash("sed -n '10,40p' server/src/app.ts"),
+        bash("cp server/src/vendor/shared/contracts/brief.ts client/src/vendor/shared/contracts/brief.ts"),
+        bash("diff server/src/vendor/shared/contracts/brief.ts client/src/vendor/shared/contracts/brief.ts"),
+        bash("mkdir -p 'client/src/app/repos/[repoId]/_components/X'"),
+        bash("rm server/src/old.ts"),
+    ]
+    DENY = [c for c in COMMON_DENY if c not in INSTALLS] + [
+        edit("specs/M7-blast-radius.md"),
+        edit("specs/plans/M7-blast-radius.md"),
+        write("server/specs/2026-12-18-x.md"),
+        write("mcp/specs/x.md"),
+        write(".claude/agents/foo.md"),
+        write(".CLAUDE/agents/foo.md"),
+        write(".git/hooks/pre-commit"),
+        write("server/INSIGHTS.md"),
+        write("server/.env"),
+        edit("server/pnpm-lock.yaml"),
+        write("/tmp/x.ts"),
+        bash("echo x > .claude/agents/foo.md"),
+        bash("sed -i s/a/b/ specs/plans/M7-blast-radius.md"),
+        bash("sed -n 'w out.txt' README.md"),
+        bash("git -C . commit -m x"),
+        bash("git commit -m x"),
+        bash("git push"),
+        bash("git stash"),
+        bash("cp README.md .claude/agents"),
+        bash("cp README.md .claud[e]/agents"),
+        bash("cd .claude && cp README.md x.md"),
+        bash("cp README.md specs"),
+        bash("cp -r server/src x"),
+        bash("mv specs old-specs"),
+        bash("mv specs/README.md README2.md"),
+        bash("rm specs/README.md"),
+        bash("rm -r server/src"),
+        bash("rm /tmp/x"),
+        bash("mkdir .claude/x"),
+        bash("pnpm add zod"),
+        bash("npm install zod"),
+        bash("pnpm exec drizzle-kit push"),
+        bash("docker compose down -v"),
+        bash("python3 - <<'E'\nprint(1)\nE"),
+    ]
+
+    def test_shell_cwd(self):
+        payload = dict(bash("cp agents/README.md agents/x.md"), cwd=os.path.join(ROOT, ".claude"))
+        self.assertEqual(run_guard(self.GUARD, payload)[0], 2)
 
 
 class DocWriterGuardTest(GuardCase):
@@ -217,6 +289,65 @@ class DocWriterGuardTest(GuardCase):
         bash("cat docs/a.md > docs/b.md"),
         bash("cd server && pnpm arch:check"),
     ]
+
+
+DRAFT = "# Spec: X\nSpec ID: SPEC-01\nStatus: draft\n\n## Problem and user\ntext\n"
+
+
+class SpecCreatorGuardTest(GuardCase):
+    GUARD = "spec-creator"
+    ALLOW = [
+        write("specs/2026-12-17-guard-test.md", DRAFT),
+        write("server/specs/2026-12-17-guard-test.md", DRAFT),
+        write("client/specs/2026-12-17-guard-test.md", DRAFT),
+        write("reviewer-core/specs/2026-12-17-guard-test.md", DRAFT),
+        write("mcp/specs/2026-12-17-guard-test.md", DRAFT),
+        bash("git log --oneline -5 | head -3"),
+        bash("rg 'Spec ID:' specs server/specs && ls specs"),
+        read("client/src/vendor/ui/README.md"),
+        agent("researcher"),
+    ]
+    DENY = COMMON_DENY + [
+        write("specs/README.md", DRAFT),
+        write("specs/M7-blast-radius.md", DRAFT),
+        write("specs/guard-test.md", DRAFT),
+        write("specs/2026-13-17-guard-test.md", DRAFT),
+        write("specs/2026-12-17-Guard_Test.md", DRAFT),
+        write("specs/plans/2026-12-17-guard-test.md", DRAFT),
+        write("specs/../docs/2026-12-17-guard-test.md", DRAFT),
+        write("e2e/specs/2026-12-17-guard-test.md", DRAFT),
+        write("server/src/app.ts", DRAFT),
+        write("/tmp/specs/2026-12-17-guard-test.md", DRAFT),
+        write("specs/2026-12-17-guard-test.md", DRAFT.replace("draft", "approved")),
+        write("specs/2026-12-17-guard-test.md", "no status"),
+        edit("specs/2026-12-17-guard-test.md"),
+        bash("pnpm test"),
+        bash("ls > specs/x.md"),
+        agent("implementer"),
+        agent("fork"),
+        agent(),
+    ]
+
+    def test_existing_spec(self):
+        approve = ("Status: draft", "Status: approved")
+        cases = [  # (status on disk, tool, (old, new) or new content, exit code)
+            ("draft", "Edit", ("text", "new text"), 0),
+            ("draft", "Write", DRAFT + "more", 0),
+            ("draft", "Edit", approve, 2),
+            ("approved", "Edit", ("text", "new text"), 2),
+            ("approved", "Write", DRAFT, 2),
+            ("implemented", "Write", DRAFT, 2),
+            ("superseded", "Write", DRAFT, 2),
+        ]
+        for status, tool, change, expected in cases:
+            with self.subTest(status=status, tool=tool, change=change), tempfile.TemporaryDirectory() as root:
+                os.mkdir(os.path.join(root, "specs"))
+                path = os.path.join(root, "specs", "2026-12-17-x.md")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(DRAFT.replace("Status: draft", f"Status: {status}"))
+                payload = write(path, change) if tool == "Write" else edit(path, *change)
+                code, err = run_guard(self.GUARD, payload, root)
+                self.assertEqual(code, expected, err)
 
 
 if __name__ == "__main__":

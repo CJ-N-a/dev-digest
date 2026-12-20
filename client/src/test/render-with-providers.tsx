@@ -12,12 +12,13 @@ import conventions from "../../messages/en/conventions.json";
 import prReview from "../../messages/en/prReview.json";
 import shell from "../../messages/en/shell.json";
 import blast from "../../messages/en/blast.json";
+import context from "../../messages/en/context.json";
 
 export function renderWithProviders(ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>
-      <NextIntlClientProvider locale="en" messages={{ skills, agents, conventions, prReview, shell, blast }}>
+      <NextIntlClientProvider locale="en" messages={{ skills, agents, conventions, prReview, shell, blast, context }}>
         <ToastProvider>{children}</ToastProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>

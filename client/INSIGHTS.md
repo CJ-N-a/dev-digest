@@ -7,11 +7,13 @@ Format: `` - YYYY-MM-DD · <insight> — <why>. Evidence: `path` (`symbol`) `` �
 Hygiene: monthly `/engineering-insights review` (logged under Review log); split into `INSIGHTS-<domain>.md` past ~100 entries.
 
 ## Patterns
+- 2026-12-20 · The kit `Modal` neither moves focus into the dialog, closes on Escape nor restores focus: the caller must do it, otherwise a long text cannot be scrolled by keyboard. Evidence: `client/src/components/project-context/ContextTab/_components/ContextTabBody/ContextTabBody.tsx` (`previewRef`), `ContextTab.test.tsx` (NFR-8 test)
 
 ## Mistakes
 - 2026-11-23 · The React warning "Updating a style property during rerender (borderColor) when a conflicting property is set (borderLeftColor)" in FindingsPanel tests comes from FindingCard, not the panel: `borderColor` is itself a 4-side shorthand, so the "all-longhand" fix in `s.card` still conflicts with `borderLeftColor`. It only fires when a card's `focused` flips on rerender (j/k, severity filter resets focusIdx); fix would be per-side colors (`borderTopColor`/`borderRightColor`/`borderBottomColor`) — old smoke tests never rerendered, so it looked new. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/styles.ts` (`s.card`)
 - 2026-11-28 · A runtime (non-type) import from `@devdigest/shared` passed tsc and vitest but broke `next dev` with "Module not found: Can't resolve './contracts/findings.js'" — vendor/shared imports siblings as `./x.js`; fixed with `webpack.resolve.extensionAlias { '.js': ['.ts','.tsx','.js'] }` in next.config.mjs. Before M2 the client only imported types from shared, so it never surfaced; check a new page in the real dev server, not only tests. Evidence: `client/next.config.mjs` (`webpack`), `client/src/vendor/shared/index.ts`
 - 2026-11-28 · Component tests for a new i18n namespace render raw keys (e.g. `conventions.modal.create`) and every getByRole/text query fails — `renderWithProviders` loads only the namespaces imported in it; add the new `messages/en/<ns>.json` there. Evidence: `client/src/test/render-with-providers.tsx` (`renderWithProviders`)
+- 2026-12-20 · Do not use `--text-muted` for readable text, nor `--crit` / `--warn` as text colour on their tinted or white backgrounds: they measure 2.9-4.3:1, below 4.5:1; use `--text-secondary` or `--text-primary` and keep the colour in the background or border. Evidence: `client/src/vendor/ui/styles.css`, `client/src/components/project-context/DocumentBadges/DocumentBadges.tsx`
 
 ## Decisions
 
