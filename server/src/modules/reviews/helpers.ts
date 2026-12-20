@@ -117,6 +117,17 @@ export function runSkillRows(skills: AgentPromptSkill[]): RunSkillRow[] {
   }));
 }
 
+/** Run log line for the project-context documents: counts and tokens only (NFR-10). */
+export function documentsLogLine(includedCount: number, skippedCount: number, tokens: number): string {
+  return `project context: ${includedCount} document(s) included · ~${tokens} tokens · ${skippedCount} skipped`;
+}
+
+/** Run log line for one skipped document. Control characters in the path are replaced (NFR-10). */
+export function skippedDocumentLogLine(path: string, reason: string): string {
+  // eslint-disable-next-line no-control-regex
+  return `project context: skipped ${path.replace(/[\u0000-\u001f\u007f-\u009f]/g, '?')} (${reason})`;
+}
+
 /** Run-log line: `skills: loaded N (name@vK, …) · ~T tokens` or `skills: none`. */
 export function skillsLogLine(prompt: PromptSkill[]): string {
   if (prompt.length === 0) return 'skills: none';

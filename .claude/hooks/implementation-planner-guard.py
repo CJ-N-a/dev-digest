@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for the `planner` subagent (wired in .claude/agents/planner.md).
+"""PreToolUse guard for the `implementation-planner` subagent (wired in .claude/agents/implementation-planner.md).
 
-- Write: only inside specs/plans/ (the Development Plan file)
+- Write: only inside specs/plans/ (the Implementation Plan file); specs/*.md stay read-only
 - Read: never .env files or ~/.devdigest/secrets.json
 - Bash: read-only commands only (no redirects, deletes, moves, in-place edits,
   git state changes, installs, docker, migrations)
@@ -24,7 +24,7 @@ PLANS = os.path.join(root, "specs", "plans")
 
 
 def deny(reason):
-    print(f"Blocked (planner is read-only except specs/plans/): {reason}", file=sys.stderr)
+    print(f"Blocked (implementation-planner is read-only except specs/plans/): {reason}", file=sys.stderr)
     sys.exit(2)
 
 

@@ -1,10 +1,10 @@
 """Shared helpers for the allowlist-style subagent guards
-(architecture-reviewer, plan-verifier, test-writer, doc-writer).
+(architecture-reviewer, plan-verifier, test-writer, doc-writer, spec-creator, implementer).
 
 Each guard script imports this module, describes what its agent may write and
 which Bash commands it may run, and calls `run(...)`. Exit 2 = deny; stderr is
 shown to the agent as the reason. Malformed hook input exits 0 (same convention
-as planner-guard.py / implementer-guard.py).
+as implementation-planner-guard.py).
 
 Bash is checked against an ALLOWLIST: a command is split (quote-aware, shlex)
 into `&&`-segments and `|`-pipes; every segment must be an allowed command,
@@ -99,7 +99,7 @@ def test_run(t):
     return False
 
 
-def check_bash(cmd, root, allowed, allow_env=False):
+def check_bash(cmd, root, allowed, allow_env=False, path_cmd=None, start=None):
     if "\n" in cmd or "\r" in cmd:
         raise Denied("multi-line commands are not allowed; run one command at a time.")
     if SECRET_RE.search(cmd):
@@ -121,7 +121,7 @@ def check_bash(cmd, root, allowed, allow_env=False):
         if tok and set(tok) <= punct and tok not in ("&&", "|"):
             raise Denied(f"shell operator '{tok}' is not allowed (only && and pipes into filters).")
 
-    cwd = root
+    cwd = start or root
     segment, segments = [], []
     for tok in tokens + ["&&"]:
         if tok == "&&":
@@ -163,7 +163,7 @@ def check_bash(cmd, root, allowed, allow_env=False):
         if not head:
             raise Denied("bare environment assignment.")
 
-        if not any(fn(head) for fn in allowed):
+        if not any(fn(head) for fn in allowed) and not (path_cmd and path_cmd(root, cwd, head)):
             raise Denied(f"'{' '.join(head[:3])}' is not on this agent's Bash allowlist.")
         for p in rest:
             if p[0] not in FILTERS:
@@ -174,8 +174,10 @@ def check_bash(cmd, root, allowed, allow_env=False):
 
 # ---------------------------------------------------------------- entry point
 
-def run(label, bash_allowed, allow_env=False, check_write=None, hint=""):
-    """check_write(root, tool, inp) -> None or raises Denied; None means all writes denied."""
+def run(label, bash_allowed, allow_env=False, check_write=None, hint="", agents=(), path_cmd=None):
+    """check_write(root, tool, inp, target) -> None or raises Denied; None means all writes denied.
+    agents: subagent types this agent may start (needs `Agent|Task` in the hook matcher).
+    path_cmd(root, cwd, tokens) -> True if it is an allowed file command; raises Denied for a protected path."""
     try:
         data = json.load(sys.stdin)
     except Exception:
@@ -194,8 +196,13 @@ def run(label, bash_allowed, allow_env=False, check_write=None, hint=""):
         elif tool == "Read":
             if is_secret(resolve(root, inp.get("file_path"))):
                 raise Denied("reading .env files or secrets.json is not allowed.")
+        elif tool in ("Agent", "Task"):
+            if inp.get("subagent_type") not in agents:
+                raise Denied(f"starting agent '{inp.get('subagent_type') or 'default'}' is not allowed (allowed: {', '.join(agents) or 'none'}).")
         elif tool == "Bash":
-            check_bash(inp.get("command", ""), root, bash_allowed, allow_env)
+            start = os.path.realpath(data.get("cwd") or root)
+            check_bash(inp.get("command", ""), root, bash_allowed, allow_env, path_cmd,
+                       start if rel(root, start) else root)
     except Denied as e:
         print(f"Blocked ({label}): {e}{(' ' + hint) if hint else ''}", file=sys.stderr)
         sys.exit(2)

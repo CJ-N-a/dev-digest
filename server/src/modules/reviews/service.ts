@@ -9,6 +9,7 @@ import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
 import { runCostUsd } from '../../platform/run-cost.js';
 import { composeIntent } from '../intent/compose.js';
+import { composeProjectContext } from '../project-context/compose.js';
 
 // Re-export DTO types + converters for backward-compatible imports from
 // './service.js' (these previously lived here; logic now in ./helpers.ts).
@@ -40,6 +41,7 @@ export class ReviewService {
       this.repo,
       this.agents,
       composeIntent(container).ensureIntentForReview,
+      composeProjectContext(container).resolveRunDocuments,
     );
   }
 

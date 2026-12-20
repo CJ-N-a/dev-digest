@@ -1,6 +1,5 @@
 /* hooks/repo-intel.ts — React Query hooks for the repo-intel (T3) index state.
-   Mirrors hooks/context.ts (useIndexStatus/useReindex) but targets the
-   repo-intel facade's HTTP surface:
+   Targets the repo-intel facade's HTTP surface:
      GET  /repos/:id/index-state  → RepoIntelState
      POST /repos/:id/resync       → fetch latest from origin + incremental
                                      reindex (202). NOT a destructive re-clone. */
@@ -43,7 +42,7 @@ export function useRepoIntelStatus(repoId: string | null | undefined, poll = fal
 export function useResyncRepoIntel(repoId: string | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<{ status: string }>(`/repos/${repoId}/resync`),
+    mutationFn: () => api.post<{ status: string; degraded?: boolean }>(`/repos/${repoId}/resync`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["repo-intel-state", repoId] });
       qc.invalidateQueries({ queryKey: blastKeys.all });

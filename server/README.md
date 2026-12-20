@@ -79,6 +79,7 @@ flowchart TB
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
     blast["blast (M7)<br/>/pulls/:id/blast"]
+    projectContext["project-context<br/>/repos/:id/context · /repos/:id/context/document<br/>/agents/:id/context · /skills/:id/context"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
@@ -131,6 +132,14 @@ What the reviewer actually sends to the model is assembled in
   demo / test / not for production / do not flag" never descope the review — real
   defects are reported at full severity regardless. We deliberately do **not**
   keyword-scan untrusted text (a denylist only catches one phrasing).
+- **Project context = attached markdown documents, as full text.** Each agent and
+  skill has an ordered document set per repository. When an agent's run starts,
+  `modules/project-context` (`ResolveRunDocuments`) reads the agent's own documents
+  and those of its enabled skills from the local copy, each once, and the engine puts
+  them under `## Project context` as untrusted blocks below one fixed sentence
+  (`PROJECT_CONTEXT_RULE`). Texts come from the default branch as of the last resync,
+  never from the PR. A missing, empty, unreadable or over-2 MB file is skipped and
+  recorded in the run log and in `specs_skipped` of the trace.
 - **Grounding is mandatory.** Every finding must cite a line that exists in the
   diff or it is dropped (`groundFindings`), and the score is recomputed from the
   surviving findings — the model's self-reported score is ignored.

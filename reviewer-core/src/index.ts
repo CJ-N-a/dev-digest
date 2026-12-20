@@ -15,6 +15,8 @@
 export {
   assemblePrompt,
   wrapUntrusted,
+  PROJECT_CONTEXT_RULE,
+  type PromptDocument,
   type PromptParts,
   type PromptIntent,
   type AssembledPrompt,

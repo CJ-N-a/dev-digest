@@ -8,6 +8,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Tabs } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
+import { ContextTab } from "@/components/project-context/ContextTab";
 import { useReportDirty } from "@/app/skills/_lib/unsaved-changes";
 import { SkillHeader } from "./_components/SkillHeader";
 import { ConfigTab } from "./_components/ConfigTab";
@@ -49,6 +50,7 @@ export function SkillEditor({
       </div>
       <div style={s.body}>
         {active === "config" && <ConfigTab skill={skill} form={form} />}
+        {skill && active === "context" && <ContextTab owner={{ kind: "skill", id: skill.id }} />}
         {skill && active === "preview" && (
           <PreviewTab body={form.values.body} unsaved={form.values.body !== form.base.body} />
         )}

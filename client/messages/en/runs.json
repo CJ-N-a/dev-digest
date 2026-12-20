@@ -33,6 +33,14 @@
       "provider": "Provider",
       "memoryPulled": "Memory pulled",
       "specsRead": "Specs read",
+      "specsSkipped": "Specs skipped",
+      "skippedItem": "{path} ({reason})",
+      "reason": {
+        "missing": "missing",
+        "too_large": "too large",
+        "empty": "empty",
+        "unreadable": "unreadable"
+      },
       "items": "{count, plural, one {# item} other {# items}}",
       "none": "none"
     },
@@ -50,7 +58,8 @@
       "skillVersion": "{name} v{version}",
       "memory": "Memory (dynamic)",
       "repoMap": "Repo skeleton — repo-intel (dynamic)",
-      "specs": "Project context (dynamic)",
+      "specs": "Project context — attached specs (untrusted)",
+      "specsTokens": "+{count, number} tokens",
       "callers": "Callers of changed symbols — repo-intel (dynamic)",
       "intent": "PR intent (dynamic)",
       "user": "User / diff (dynamic)",

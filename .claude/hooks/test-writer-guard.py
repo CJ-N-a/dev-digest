@@ -3,7 +3,8 @@
 
 - Write/Edit/MultiEdit: only test files — server/test/**, server/src/**/*.test.ts,
   server/src/**/*.fakes.ts, server/src/adapters/mocks.ts, client/src/**/*.test.ts(x),
-  client/src/test/** (except setup.ts), reviewer-core/test/**, reviewer-core/src/**/*.test.ts
+  client/src/test/** (except setup.ts), reviewer-core/test/**, reviewer-core/src/**/*.test.ts,
+  mcp/test/**
 - Read: never .env files or ~/.devdigest/secrets.json
 - Bash: allowlist — read-only git/ls/cat/rg/find, typecheck and test commands
   (no -u/--coverage/--watch), env prefixes DOCKER_HOST=<literal>,
@@ -27,6 +28,7 @@ ALLOWED = [
     r"client/src/test/.+",
     r"reviewer-core/test/.+",
     r"reviewer-core/src/.+\.test\.ts",
+    r"mcp/test/.+",
 ]
 DENIED = [r"client/src/test/setup\.ts", r".*(^|/)(package\.json|tsconfig[^/]*\.json|vitest\.config\.[^/]+)"]
 

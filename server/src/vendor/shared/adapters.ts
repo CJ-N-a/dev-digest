@@ -235,6 +235,12 @@ export interface GitClient {
   blame(repo: RepoRef, path: string): Promise<BlameLine[]>;
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
+  /**
+   * Repository-relative paths (`/`-separated) of committed symbolic links
+   * (index entries with mode 120000). Clones use `core.symlinks=false`, so such
+   * entries sit on disk as small regular files holding the target path.
+   */
+  listSymlinks(repo: RepoRef): Promise<string[]>;
   clonePathFor(repo: RepoRef): string;
 }
 
