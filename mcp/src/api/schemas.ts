@@ -79,6 +79,22 @@ export const ConventionListRes = z.object({
   last_scan: z.object({ at: z.string() }).nullable(),
 });
 
+/** GET /pulls/:id/blast — only the fields get_blast_radius reads. */
+export const BlastRes = z.object({
+  changed_symbols: z.array(z.object({ name: z.string(), file: z.string(), kind: z.string() })),
+  downstream: z.array(
+    z.object({
+      symbol: z.string(),
+      callers: z.array(z.object({ name: z.string(), file: z.string(), line: z.number().int() })),
+      endpoints_affected: z.array(z.string()),
+      crons_affected: z.array(z.string()),
+    }),
+  ),
+  summary: z.string(),
+  degraded: z.boolean(),
+  reason: z.string().nullable(),
+});
+
 export const ApiErrorRes = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
@@ -92,3 +108,4 @@ export type RunRes = z.infer<typeof RunRes>;
 export type FindingRes = z.infer<typeof FindingRes>;
 export type ReviewRes = z.infer<typeof ReviewRes>;
 export type ConventionListRes = z.infer<typeof ConventionListRes>;
+export type BlastRes = z.infer<typeof BlastRes>;

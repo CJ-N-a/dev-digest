@@ -1,4 +1,11 @@
 {
+  "title": "Blast radius",
+  "loadError": "Couldn't load the blast radius",
+  "noSymbols": "No indexed symbols in the changed files.",
+  "noCallers": "No downstream callers: {names}",
+  "callersLabel": "Callers of {symbol}",
+  "endpointsLabel": "Endpoints affected",
+  "cronsLabel": "Cron / jobs affected",
   "stat": {
     "symbols": "symbols",
     "callers": "callers",
@@ -7,12 +14,31 @@
   },
   "view": {
     "tree": "tree",
-    "graph": "graph"
+    "graph": "graph",
+    "toggle": "Blast radius view"
   },
   "callerCount": "{count} callers",
   "noDownstream": "{count} changed symbol(s), no downstream callers found.",
+  "degraded": {
+    "badge": "Index incomplete — {reason}",
+    "resync": "Re-sync index",
+    "resyncStarted": "Re-sync started — the index rebuilds in the background; reload this block in a minute.",
+    "reason": {
+      "flag_off": "repo intel is turned off",
+      "index_failed": "the last index run failed",
+      "index_partial": "the index is partial",
+      "repo_too_large": "the repo is too large to index fully",
+      "no_data": "no index yet, callers come from a text search",
+      "unknown": "reason unknown"
+    }
+  },
   "graph": {
     "empty": "No downstream callers to graph.",
-    "ariaLabel": "Blast radius graph"
+    "ariaLabel": "Blast radius graph",
+    "legend": {
+      "changed": "changed symbol",
+      "callers": "callers",
+      "endpoints": "endpoints affected"
+    }
   }
 }

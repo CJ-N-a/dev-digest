@@ -24,7 +24,7 @@ pnpm start       # stdio server (normally started by Claude Code via ../.mcp.jso
 
 ## Gotchas
 - `pnpm run` prints a script banner to stdout and breaks the protocol, so `../.mcp.json` calls `mcp/node_modules/.bin/tsx` directly.
-- The package depends on API routes: `GET /repos`, `/repos/:id/pulls`, `/pulls/:id`, `/agents`, `POST /pulls/:id/review`, `GET /runs/:id`, `/pulls/:id/reviews`, `/repos/:id/conventions`. Changing their shape surfaces as an "out of sync" `isError`.
+- The package depends on API routes: `GET /repos`, `/repos/:id/pulls`, `/pulls/:id`, `/agents`, `POST /pulls/:id/review`, `GET /runs/:id`, `/pulls/:id/reviews`, `/pulls/:id/blast`, `/repos/:id/conventions`. Changing their shape surfaces as an "out of sync" `isError`.
 - `POST /pulls/:id/review` is fire-and-forget: the tool polls `GET /runs/:id` (budget `DEVDIGEST_MCP_RUN_TIMEOUT_MS`, default 45 s) and falls back to `{status:"running"}` + `get_findings`.
 - Config comes from env only (set by `.mcp.json`); the package reads no dotenv file.
 

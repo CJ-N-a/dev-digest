@@ -2,18 +2,23 @@
 
 import React from "react";
 import { SectionLabel } from "@devdigest/ui";
+import { BlastRadiusCard } from "./_components/BlastRadiusCard";
 import { IntentCard } from "./_components/IntentCard";
 import { s } from "./styles";
 
 interface OverviewTabProps {
   prId: string | null;
+  repoId: string;
   prBody: string | null | undefined;
 }
 
-export function OverviewTab({ prId, prBody }: OverviewTabProps) {
+export function OverviewTab({ prId, repoId, prBody }: OverviewTabProps) {
   return (
     <>
-      <IntentCard prId={prId} />
+      <div style={s.grid}>
+        <IntentCard prId={prId} />
+        <BlastRadiusCard prId={prId} repoId={repoId} />
+      </div>
       {prBody && (
         <section>
           <SectionLabel icon="MessageSquare">Description</SectionLabel>

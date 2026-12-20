@@ -6,6 +6,30 @@ import type { ToolDeps } from '../../src/tools/deps.js';
 export const REPO = { id: 'r1', full_name: 'acme/payments-api', extra: 'dropped' };
 export const PULL = { id: 'p1', number: 7, title: 'Add rate limiting' };
 export const PULL_DETAIL = { id: 'p1', number: 7, files: [{ path: 'a.ts' }, { path: 'b.ts' }] };
+export const BLAST = {
+  changed_symbols: [
+    { name: 'alpha', file: 'src/lib.ts', kind: 'function' },
+    { name: 'beta', file: 'src/lib.ts', kind: 'function' },
+  ],
+  downstream: [
+    {
+      symbol: 'alpha',
+      callers: [
+        { name: 'handler', file: 'src/x.ts', line: 12 },
+        { name: 'job', file: 'src/y.ts', line: 3 },
+      ],
+      endpoints_affected: ['GET /items'],
+      crons_affected: ['reset-buckets'],
+    },
+  ],
+  summary: '2 changed symbols · 2 callers · 1 endpoints · 1 crons',
+  degraded: false,
+  reason: null,
+  // fields the schema strips
+  repo_full_name: 'acme/payments-api',
+  head_sha: 'abc',
+  caller_facts: {},
+};
 export const AGENTS = [
   { id: 'a1', name: 'General Reviewer', description: 'General', model: 'm1', enabled: true, system_prompt: 'secret' },
   { id: 'a2', name: 'Security Reviewer', description: 'Sec', model: 'm2', enabled: false, system_prompt: 'secret' },
