@@ -14,11 +14,11 @@ export interface FindingAnchor {
   dismissed: boolean;
 }
 
-export interface ReviewFindings {
+export interface ReviewFindings<F extends FindingAnchor = FindingAnchor> {
   agentId: string | null;
   kind: 'summary' | 'review';
   createdAt: Date;
-  findings: FindingAnchor[];
+  findings: F[];
 }
 
 export interface SmartDiffFileView {
@@ -43,8 +43,10 @@ export interface SmartDiffView {
  * own bucket) the newest review (first on ties); union of their findings
  * without the dismissed ones.
  */
-export function selectCurrentFindings(reviews: ReviewFindings[]): FindingAnchor[] {
-  const newest = new Map<string, ReviewFindings>();
+export function selectCurrentFindings<F extends FindingAnchor = FindingAnchor>(
+  reviews: ReviewFindings<F>[],
+): F[] {
+  const newest = new Map<string, ReviewFindings<F>>();
   for (const r of reviews) {
     if (r.kind !== 'review') continue;
     const key = r.agentId ?? '';

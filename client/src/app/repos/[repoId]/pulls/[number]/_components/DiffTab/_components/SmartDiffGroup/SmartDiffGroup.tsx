@@ -17,11 +17,17 @@ interface SmartDiffGroupProps {
   showCounter: boolean;
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotationApi;
+  /** Jump target; the group holding its file opens. */
+  focus?: { file: string; line: number | null } | null;
 }
 
-export function SmartDiffGroup({ role, files, flaggedCount, showCounter, commenting, annotations }: SmartDiffGroupProps) {
+export function SmartDiffGroup({ role, files, flaggedCount, showCounter, commenting, annotations, focus }: SmartDiffGroupProps) {
   const t = useTranslations("prReview");
-  const [open, setOpen] = React.useState(!COLLAPSED_ROLES.has(role));
+  const holdsFocus = !!focus && files.some((f) => f.path === focus.file);
+  const [open, setOpen] = React.useState(holdsFocus || !COLLAPSED_ROLES.has(role));
+  React.useEffect(() => {
+    if (holdsFocus) setOpen(true);
+  }, [holdsFocus, focus?.file, focus?.line]);
   const meta = ROLE_META[role];
   return (
     <div>
@@ -41,7 +47,7 @@ export function SmartDiffGroup({ role, files, flaggedCount, showCounter, comment
       </button>
       {open && (
         <div style={s.body}>
-          <DiffViewer files={files} commenting={commenting} annotations={annotations} />
+          <DiffViewer files={files} commenting={commenting} annotations={annotations} focus={focus} />
         </div>
       )}
     </div>

@@ -16,10 +16,13 @@ export function DiffViewer({
   files,
   commenting,
   annotations,
+  focus,
 }: {
   files: PrFile[];
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotationApi;
+  /** File (and new-side line) to open and scroll into view; matches by path. */
+  focus?: { file: string; line: number | null } | null;
 }) {
   const t = useTranslations("shell");
   if (!files || files.length === 0) {
@@ -30,7 +33,13 @@ export function DiffViewer({
       {/* Keyed by path: FileCard keeps open/closed state, which must follow the
           file — not its position — when the file list changes. */}
       {files.map((f) => (
-        <FileCard key={f.path} file={f} commenting={commenting} annotations={annotations} />
+        <FileCard
+          key={f.path}
+          file={f}
+          commenting={commenting}
+          annotations={annotations}
+          focused={focus && focus.file === f.path ? { line: focus.line } : undefined}
+        />
       ))}
     </div>
   );

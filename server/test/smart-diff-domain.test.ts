@@ -45,6 +45,32 @@ describe('selectCurrentFindings', () => {
   });
 });
 
+describe('selectCurrentFindings with a richer anchor type (brief reuse)', () => {
+  type Rich = FindingAnchor & { severity: string; title: string };
+  const r = (file: string, line: number, title: string, dismissed = false): Rich => ({
+    file,
+    startLine: line,
+    dismissed,
+    severity: 'high',
+    title,
+  });
+  const richRev = (agentId: string | null, createdAt: string, findings: Rich[], kind: 'summary' | 'review' = 'review') => ({
+    agentId,
+    kind,
+    createdAt: new Date(createdAt),
+    findings,
+  });
+
+  it('applies the same rule and returns the extra fields untouched', () => {
+    const out = selectCurrentFindings<Rich>([
+      richRev('A', '2026-01-01', [r('old.ts', 1, 'old')]),
+      richRev('A', '2026-01-02', [r('x.ts', 2, 'kept'), r('x.ts', 3, 'gone', true)]),
+      richRev('B', '2026-01-01', [r('s.ts', 1, 'summary')], 'summary'),
+    ]);
+    expect(out).toEqual([r('x.ts', 2, 'kept')]);
+  });
+});
+
 describe('buildSmartDiff', () => {
   const f = (path: string, additions = 1, deletions = 0) => ({ path, additions, deletions });
 

@@ -1,19 +1,61 @@
 {
-  "block": {
-    "intent": "Intent",
-    "blast": "Blast radius",
-    "risks": "Risks",
-    "history": "PR history"
+  "title": "PR Brief",
+  "empty": "No brief yet. Generate one to get a short summary, the risk areas and where to look first.",
+  "generate": "Generate brief",
+  "refresh": "Refresh",
+  "generating": "Generating…",
+  "loadError": "Couldn't load the PR brief",
+  "generateError": "Couldn't generate the brief",
+  "retry": "Retry",
+  "fileNotInDiff": "File not in this PR's diff",
+  "stale":"PR updated — refresh the brief",
+  "missingData": "Missing data",
+  "risks": {
+    "title": "Risk areas",
+    "empty": "No risks tied to files in this PR"
   },
-  "noRisks": "No notable risks flagged.",
-  "noHistory": "No prior PRs overlap these files.",
-  "overlap": "{count} overlap",
-  "unavailable": "Brief not available yet.",
-  "unavailableHint": "Run a review or open the PR to compute it.",
-  "why": {
-    "title": "git-why",
-    "blame": "blame",
-    "noHistory": "No history available for this line.",
-    "noCommits": "No commits found for this line."
+  "focus": {
+    "title": "Review focus",
+    "empty": "No review focus items tied to lines in this PR",
+    "item": "{file}:{line} — {reason}"
+  },
+  "inputs": {
+    "description": {
+      "missing": "No PR description",
+      "shortened": "PR description shortened",
+      "left_out": "PR description left out"
+    },
+    "issue": {
+      "unavailable": "Linked issue unavailable",
+      "skipped": "Linked issue skipped",
+      "shortened": "Linked issue shortened",
+      "left_out": "Linked issue left out"
+    },
+    "intent": {
+      "missing": "Intent not derived",
+      "out_of_date": "Intent out of date"
+    },
+    "blast": {
+      "missing": "Blast radius not available",
+      "incomplete": "Blast radius incomplete",
+      "shortened": "Blast radius shortened"
+    },
+    "files": {
+      "shortened": "Changed files shortened"
+    },
+    "findings": {
+      "missing": "No review findings yet",
+      "shortened": "Review findings shortened",
+      "left_out": "Review findings left out"
+    },
+    "document": {
+      "skipped": "Project document skipped",
+      "shortened": "Project document shortened",
+      "left_out": "Project document left out"
+    },
+    "pr_data": {
+      "unavailable": "PR data not refreshed from GitHub"
+    },
+    "fallback": "{kind}: {status}"
   }
 }

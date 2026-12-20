@@ -54,6 +54,8 @@ export const SectionName = z.enum([
   'project_context',
   'callers',
   'diff',
+  'findings',
+  'diff_stats',
 ]);
 export type SectionName = z.infer<typeof SectionName>;
 

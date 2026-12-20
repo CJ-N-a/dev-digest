@@ -141,10 +141,91 @@ export const SmartDiff = z.object({
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
 // ---- Composed PR Brief (pr_brief.json) ----
+/** One place in the diff a reviewer should look first. `line` is a new-side line. */
+export const ReviewFocusItem = z.object({
+  file: z.string(),
+  line: z.number().int().min(1),
+  reason: z.string(),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
+  summary: z.string(),
   risks: Risks,
-  history: PrHistory,
+  review_focus: z.array(ReviewFocusItem),
+  intent: Intent.nullable(),
+  blast: BlastRadius.nullable(),
+  history: PrHistory.optional(),
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+/** What kind of input went into (or was left out of) a brief. */
+export const BriefInputKind = z.enum([
+  'title',
+  'description',
+  'issue',
+  'intent',
+  'blast',
+  'files',
+  'findings',
+  'document',
+  'pr_data',
+]);
+export type BriefInputKind = z.infer<typeof BriefInputKind>;
+
+export const BriefInputStatus = z.enum([
+  'ok',
+  'missing',
+  'unavailable',
+  'out_of_date',
+  'incomplete',
+  'shortened',
+  'left_out',
+  'skipped',
+]);
+export type BriefInputStatus = z.infer<typeof BriefInputStatus>;
+
+/** `note` is a fixed string or reason, never input text. */
+export const BriefInput = z.object({
+  kind: BriefInputKind,
+  ref: z.string().nullable(),
+  status: BriefInputStatus,
+  note: z.string().nullable(),
+});
+export type BriefInput = z.infer<typeof BriefInput>;
+
+/** `GET|POST /pulls/:id/brief` — the saved brief plus how it was made. */
+export const PrBriefRecord = PrBrief.extend({
+  pr_id: z.string(),
+  head_sha: z.string(),
+  stale: z.boolean(),
+  model: z.string(),
+  tokens_in: z.number().int(),
+  tokens_out: z.number().int(),
+  cost_usd: z.number().nullable(),
+  created_at: z.string(),
+  inputs: z.array(BriefInput),
+});
+export type PrBriefRecord = z.infer<typeof PrBriefRecord>;
+
+/** Shape the model must return; grounded server-side before it is saved. */
+export const BriefModelOutput = z.object({
+  summary: z.string(),
+  risks: z.array(
+    z.object({
+      kind: z.string(),
+      title: z.string(),
+      explanation: z.string(),
+      severity: RiskSeverity,
+      file_refs: z.array(z.string()),
+    }),
+  ),
+  review_focus: z.array(
+    z.object({
+      file: z.string(),
+      line: z.number().int(),
+      reason: z.string(),
+    }),
+  ),
+});
+export type BriefModelOutput = z.infer<typeof BriefModelOutput>;

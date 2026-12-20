@@ -36,15 +36,26 @@ export function FileCard({
   file,
   commenting,
   annotations,
+  focused,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotationApi;
+  /** Set only on the card a jump targets: it opens and scrolls into view. */
+  focused?: { line: number | null };
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    !!focused || (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const isFocused = !!focused;
+  const focusedLine = focused?.line ?? null;
+  React.useEffect(() => {
+    if (!isFocused) return;
+    setOpen(true);
+    cardRef.current?.scrollIntoView?.({ block: "start" });
+  }, [isFocused, focusedLine]);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 
   // Group this file's comments into threads, then split into ones we can anchor
@@ -73,7 +84,7 @@ export function FileCard({
     : 0;
 
   return (
-    <div style={s.fileCard}>
+    <div ref={cardRef} style={s.fileCard}>
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />

@@ -203,3 +203,80 @@ describe("DiffTab", () => {
     expect(screen.queryByText("Rationale of Null deref")).not.toBeInTheDocument();
   });
 });
+
+describe("DiffTab: jump from the PR Brief (AC-13, AC-16)", () => {
+  const BIG = "src/big.ts";
+  const bigPatch = `@@ -0,0 +1,3 @@\n+big-one\n+big-two\n+big-three`;
+  const FOCUS_FILES: PrFile[] = [...FILES, { path: BIG, additions: 300, deletions: 0, patch: bigPatch }];
+  const FOCUS_SMART: SmartDiff = {
+    ...SMART,
+    groups: [{ role: "core", files: [sf("src/b.ts"), sf("src/a.ts"), sf(BIG)] }, ...SMART.groups.slice(1)],
+  };
+  let scrolled: Element[];
+
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    api.get.mockImplementation(async (url: string) => {
+      if (url === "/pulls/p1/comments") return [];
+      if (url === "/pulls/p1/reviews") return [];
+      if (url === "/pulls/p1/smart-diff") return FOCUS_SMART;
+      throw new Error(`unexpected GET ${url}`);
+    });
+  });
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  const mountFocus = (focus: { file: string; line: number | null } | null) =>
+    renderWithProviders(
+      <DiffTab prId="p1" filesCount={7} additions={318} deletions={0} files={FOCUS_FILES} headSha="abc" focus={focus} />,
+    );
+
+  it("a file in the collapsed Docs group: the group opens, the card is open and scrolled into view", async () => {
+    mountFocus({ file: "README.md", line: 1 });
+    expect(await screen.findByText("readme text")).toBeInTheDocument();
+    const docs = screen.getAllByRole("button").find((b) => b.textContent?.includes("Docs"))!;
+    expect(docs).toHaveAttribute("aria-expanded", "true");
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toContainElement(screen.getByText("README.md"));
+  });
+
+  it("only the focused group opens; the Boilerplate group stays collapsed", async () => {
+    mountFocus({ file: "README.md", line: null });
+    await screen.findByText("readme text");
+    const boiler = screen.getAllByRole("button").find((b) => b.textContent?.includes("Boilerplate"))!;
+    expect(boiler).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("lock text")).not.toBeInTheDocument();
+  });
+
+  it("a file over 200 changed lines starts collapsed without a jump", async () => {
+    mountFocus(null);
+    await screen.findByText(BIG);
+    expect(screen.queryByText("big-one")).not.toBeInTheDocument();
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("a file over 200 changed lines opens and scrolls when it is the target", async () => {
+    mountFocus({ file: BIG, line: 2 });
+    expect(await screen.findByText("big-one")).toBeInTheDocument();
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toContainElement(screen.getByText(BIG));
+  });
+
+  it("AC-16: a target file that is not in the diff shows the message with its path", async () => {
+    mountFocus({ file: "src/caller-only.ts", line: null });
+    await screen.findByText("Business logic — read this first");
+    const msg = screen.getByText(/File not in this PR's diff/);
+    expect(msg).toHaveTextContent("File not in this PR's diff: src/caller-only.ts");
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("no message when the target file is in the diff", async () => {
+    mountFocus({ file: "src/a.ts", line: 2 });
+    await screen.findByText("Business logic — read this first");
+    expect(screen.queryByText(/File not in this PR's diff/)).not.toBeInTheDocument();
+  });
+});
