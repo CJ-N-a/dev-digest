@@ -12,7 +12,7 @@ import { useConventions, useExtractConventions, useUpdateConvention } from "@/li
 import { ConventionCard } from "./_components/ConventionCard";
 import { CreateSkillModal } from "./_components/CreateSkillModal";
 import { SKELETON_CARDS } from "./constants";
-import { timeAgo } from "./helpers";
+import { timeAgo } from "@/lib/time-ago";
 import { s } from "./styles";
 
 export interface ConventionsViewProps {

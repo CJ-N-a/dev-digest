@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { DONUT_SIZE } from "./constants";
 
-/** Co-located styles for CategoryDonut. */
+/** Co-located styles for DonutChart. */
 export const s = {
   wrap: { display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" } satisfies CSSProperties,
   chart: { position: "relative", width: DONUT_SIZE, height: DONUT_SIZE, flexShrink: 0 } satisfies CSSProperties,
@@ -11,7 +11,7 @@ export const s = {
     inset: 0,
     display: "grid",
     placeItems: "center",
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 700,
   } satisfies CSSProperties,
   legend: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8, minWidth: 180 } satisfies CSSProperties,

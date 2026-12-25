@@ -9,6 +9,7 @@
  *                         Skill/CommunitySkill, ConventionCandidate, Agent
  *  - contracts/skills    SkillInput/Patch, versions, stats, import preview (M2)
  *  - contracts/conventions  ConventionItem/List/Patch, extraction + skill draft (M3)
+ *  - contracts/agent-performance  Dashboard and per-agent Stats reports (SPEC-03)
  *  - contracts/trace      RunTrace, RunEvent, RunLogLine (single-document trace)
  *  - contracts/platform   Settings, ConnTestResult, Repo, PrMeta/PrDetail, SpecFile, …
  *  - adapters             adapter interfaces + ModelInfo
@@ -32,4 +33,5 @@ export * from './contracts/skills.js';
 export * from './contracts/conventions.js';
 export * from './contracts/run-detail.js';
 export * from './contracts/context.js';
+export * from './contracts/agent-performance.js';
 export * from './adapters.js';

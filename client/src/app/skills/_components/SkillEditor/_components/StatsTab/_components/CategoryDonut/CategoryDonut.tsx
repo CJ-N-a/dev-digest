@@ -1,10 +1,9 @@
-/* CategoryDonut — SVG donut of findings per category + legend with counts.
-   Plain SVG (no chart lib); colours from the @devdigest/ui category/severity tokens. */
+/* CategoryDonut — donut of findings per category; colours from the
+   @devdigest/ui category/severity tokens. */
 import React from "react";
 import { CAT, type Category } from "@devdigest/ui";
-import { DONUT_SIZE, DONUT_STROKE, SEGMENT_GAP_PX } from "./constants";
-import { toArcs } from "./helpers";
-import { s } from "./styles";
+import { DonutChart } from "@/components/donut-chart";
+import { CATEGORY_COLOR, OTHER_COLOR } from "./constants";
 
 export function CategoryDonut({
   items,
@@ -13,48 +12,16 @@ export function CategoryDonut({
   items: { category: string; count: number }[];
   ariaLabel?: string;
 }) {
-  const r = (DONUT_SIZE - DONUT_STROKE) / 2;
-  const circ = 2 * Math.PI * r;
-  const arcs = toArcs(items, circ, SEGMENT_GAP_PX);
-  const total = arcs.reduce((sum, a) => sum + a.count, 0);
-  const label = (c: string) => CAT[c as Category]?.label ?? c;
-
+  const segments = [...items]
+    .sort((a, b) => b.count - a.count)
+    .map(({ category, count }) => ({
+      key: category,
+      label: CAT[category as Category]?.label ?? category,
+      value: count,
+      text: String(count),
+      color: (CATEGORY_COLOR as Record<string, string>)[category] ?? OTHER_COLOR,
+    }));
   return (
-    <div style={s.wrap}>
-      <div style={s.chart}>
-        <svg width={DONUT_SIZE} height={DONUT_SIZE} style={s.svg} role="img" aria-label={ariaLabel}>
-          <circle cx={DONUT_SIZE / 2} cy={DONUT_SIZE / 2} r={r} fill="none" stroke="var(--bg-hover)" strokeWidth={DONUT_STROKE} />
-          {arcs.map((a) => (
-            <circle
-              key={a.category}
-              cx={DONUT_SIZE / 2}
-              cy={DONUT_SIZE / 2}
-              r={r}
-              fill="none"
-              stroke={a.color}
-              strokeWidth={DONUT_STROKE}
-              strokeDasharray={`${a.length} ${circ - a.length}`}
-              strokeDashoffset={-a.offset}
-            >
-              <title>{`${label(a.category)}: ${a.count}`}</title>
-            </circle>
-          ))}
-        </svg>
-        <div className="tnum" style={s.total}>
-          {total}
-        </div>
-      </div>
-      <ul style={s.legend}>
-        {arcs.map((a) => (
-          <li key={a.category} style={s.legendRow} data-testid="donut-legend-row">
-            <span style={s.swatch(a.color)} />
-            <span style={s.legendLabel}>{label(a.category)}</span>
-            <span className="mono tnum" style={s.legendValue}>
-              {a.count}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <DonutChart items={segments} center={items.reduce((sum, it) => sum + it.count, 0)} ariaLabel={ariaLabel} />
   );
 }

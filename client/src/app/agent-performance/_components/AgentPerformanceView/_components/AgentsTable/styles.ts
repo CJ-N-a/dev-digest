@@ -1,0 +1,62 @@
+import type { CSSProperties } from "react";
+
+const cell: CSSProperties = { padding: "12px 14px", fontSize: 13.5, verticalAlign: "top" };
+
+/** Co-located styles for AgentsTable. */
+export const s = {
+  frame: {
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    background: "var(--bg-elevated)",
+    overflowX: "auto",
+  } satisfies CSSProperties,
+  table: { width: "100%", minWidth: 860, borderCollapse: "collapse" } satisfies CSSProperties,
+  th: { padding: "10px 14px", textAlign: "left", whiteSpace: "nowrap" } satisfies CSSProperties,
+  sort: (active: boolean): CSSProperties => ({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 5,
+    padding: 0,
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    fontSize: 11.5,
+    fontWeight: active ? 700 : 600,
+    letterSpacing: "0.05em",
+    textTransform: "uppercase",
+    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+  }),
+  row: { borderTop: "1px solid var(--border)" } satisfies CSSProperties,
+  td: cell,
+  agentCell: { ...cell, minWidth: 220 } as CSSProperties,
+  agent: { display: "flex", alignItems: "center", gap: 8 } satisfies CSSProperties,
+  toggle: {
+    display: "inline-flex",
+    padding: 3,
+    border: "none",
+    borderRadius: 5,
+    background: "transparent",
+    color: "var(--text-secondary)",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  noToggle: { width: 20, flexShrink: 0 } satisfies CSSProperties,
+  icon: { color: "var(--accent)", flexShrink: 0 } satisfies CSSProperties,
+  name: { fontWeight: 600 } satisfies CSSProperties,
+  sub: { fontSize: 12.5, color: "var(--text-secondary)", marginTop: 3 } satisfies CSSProperties,
+  noRuns: { fontSize: 12.5, color: "var(--text-secondary)", margin: "3px 0 0 50px" } satisfies CSSProperties,
+  rate: { display: "flex", alignItems: "center", gap: 7, fontWeight: 600 } satisfies CSSProperties,
+  dot: (color: string): CSSProperties => ({ width: 8, height: 8, borderRadius: 99, background: color, flexShrink: 0 }),
+  view: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "4px 10px",
+    border: "1px solid var(--border-strong)",
+    borderRadius: 6,
+    color: "var(--text-primary)",
+    fontSize: 12.5,
+    fontWeight: 500,
+    textDecoration: "none",
+  } satisfies CSSProperties,
+  detailCell: { padding: "4px 14px 18px 64px" } satisfies CSSProperties,
+} as const;

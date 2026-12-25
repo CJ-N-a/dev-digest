@@ -1,5 +1,5 @@
-/* AgentEditor — agent editor tabs: Config (model + system prompt) and Skills
-   (M2: attach / enable / order skills). Tab state lives in ?tab=. */
+/* AgentEditor — agent editor tabs: Config (model + system prompt), Skills
+   (M2: attach / enable / order skills), Context and Stats (SPEC-03). Tab state lives in ?tab=. */
 "use client";
 
 import React from "react";
@@ -9,6 +9,7 @@ import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab";
 import { ContextTab } from "@/components/project-context/ContextTab";
+import { StatsTab } from "./_components/StatsTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
 
@@ -25,6 +26,8 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
           <SkillsTab agentId={agent.id} />
         ) : tab === "context" ? (
           <ContextTab owner={{ kind: "agent", id: agent.id }} strategy={agent.strategy} />
+        ) : tab === "stats" ? (
+          <StatsTab agentId={agent.id} />
         ) : (
           <ConfigTab agent={agent} />
         )}

@@ -43,4 +43,17 @@ describe('PriceBook (live OpenRouter pricing for cost attribution)', () => {
     await pb.refresh(); // swallows the error
     expect(pb.estimate('deepseek/deepseek-v4-flash', 0, 0)).toBe(0.5);
   });
+
+  it('ensureLoaded waits for the first list, asks once, and gives up after the timeout', async () => {
+    let calls = 0;
+    const pb = new PriceBook(async () => (calls++, MODELS), () => null);
+    await pb.ensureLoaded();
+    await pb.ensureLoaded();
+    expect(pb.estimate('deepseek/deepseek-v4-flash', 1_000_000, 1_000_000)).toBeCloseTo(0.42, 9);
+    expect(calls).toBe(1);
+
+    const stuck = new PriceBook(() => new Promise(() => {}), () => 0.5);
+    await stuck.ensureLoaded(5);
+    expect(stuck.estimate('any', 1, 1)).toBe(0.5);
+  });
 });

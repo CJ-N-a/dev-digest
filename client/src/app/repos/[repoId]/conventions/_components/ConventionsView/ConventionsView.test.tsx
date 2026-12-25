@@ -7,7 +7,7 @@ vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api"
 
 import { ApiError } from "@/lib/api";
 import { ConventionsView } from "./ConventionsView";
-import { timeAgo } from "./helpers";
+import { timeAgo } from "@/lib/time-ago";
 
 afterEach(cleanup);
 beforeEach(() => Object.values(api).forEach((fn) => fn.mockReset()));
