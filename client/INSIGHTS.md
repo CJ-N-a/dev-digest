@@ -25,6 +25,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 - 2026-12-02 · `pnpm typecheck` in client can fail only with TS2306/TS2304 errors from `.next/types/validator.ts` (stale generated Next types, e.g. `LayoutProps` not found) while `src/` is clean — check that every error path starts with `.next/` before suspecting your change. Evidence: `client/.next/types/validator.ts`
 - 2026-12-05 · `Button` from `@devdigest/ui` styles the `active` prop only for `kind="tertiary"`; `ghost` ignores it, so a segmented toggle built from ghost buttons shows no selected state — use `tertiary` inside a bordered wrapper. Evidence: `client/src/vendor/ui/primitives/Button.tsx` (`kinds`), `DiffTab/_components/DiffToolbar/DiffToolbar.tsx`
 - 2026-12-12 · Never assert absence with `queryByRole("status")` in tests rendered via `renderWithProviders` — it mounts `ToastProvider`, whose live region always has `role="status"`, so the assertion always fails; assert on the banner text instead. Evidence: `client/src/test/render-with-providers.tsx` (`ToastProvider`), `BlastRadiusCard/BlastRadiusCard.test.tsx`
+- 2026-12-25 · No `color-scheme` is set for the page, so native controls stay light in the dark theme (black calendar icon on a date field); set it per control in the global stylesheet for both themes. Evidence: `client/src/app/globals.css` (`input[type="date"]`)
 
 ## Open Questions
 

@@ -34,6 +34,10 @@ export const NAV: NavGroup[] = [
       { key: "conventions", label: "Conventions", icon: "ListChecks", href: "/repos/:repoId/conventions", gKey: "c" },
     ],
   },
+  {
+    section: "GLOBAL",
+    items: [{ key: "agent-performance", label: "Agent Performance", icon: "Activity", href: "/agent-performance" }],
+  },
 ];
 
 export const SETTINGS_ITEM: NavItemDef = {

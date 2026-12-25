@@ -48,6 +48,21 @@ export class PriceBook {
     }
   }
 
+  /**
+   * Waits for the first price list, at most `timeoutMs`. For screens that add up
+   * many runs: without it, the first request after a start would use only the
+   * fallback table and show different totals than the next one. Never throws.
+   */
+  async ensureLoaded(timeoutMs = 2000): Promise<void> {
+    if (this.prices.size > 0) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+    });
+    await Promise.race([this.refresh(), timeout]);
+    clearTimeout(timer);
+  }
+
   private ingest(models: ModelInfo[]): void {
     for (const m of models) {
       if (m.pricing) {

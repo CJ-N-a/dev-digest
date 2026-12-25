@@ -56,7 +56,7 @@ describe("A2 Agent Editor (smoke)", () => {
   it("has the Context tab right after the Skills tab (AC-21)", () => {
     renderWithIntl(<AgentEditor agent={AGENT} tab="config" onTab={() => {}} />);
     const bar = screen.getByRole("button", { name: "Context" }).parentElement!;
-    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Config", "Skills", "Context"]);
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Config", "Skills", "Context", "Stats"]);
   });
 
   it("opens the Context tab for this agent with its review strategy, and switches to it on click (AC-21)", () => {

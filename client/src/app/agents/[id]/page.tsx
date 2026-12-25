@@ -12,7 +12,7 @@ import { AgentEditor } from "./_components/AgentEditor";
 import { useAgents, useAgent, useUpdateAgent } from "@/lib/hooks/agents";
 import { ApiError } from "@/lib/api";
 
-const VALID_TABS = ["config", "skills", "context"];
+const VALID_TABS = ["config", "skills", "context", "stats"];
 
 export default function AgentEditorPage() {
   const params = useParams<{ id: string }>();
@@ -86,7 +86,12 @@ export default function AgentEditorPage() {
                 ag={a}
                 active={a.id === id}
                 skillCount={a.skills_count}
-                onClick={() => router.push(`/agents/${a.id}?tab=${tab}`)}
+                onClick={() => {
+                  // Keep the rest of the address: the Stats tab has its period there.
+                  const sp = new URLSearchParams(search.toString());
+                  sp.set("tab", tab);
+                  router.push(`/agents/${a.id}?${sp.toString()}`);
+                }}
                 onToggle={(enabled) => update.mutate({ id: a.id, patch: { enabled } })}
               />
             ))}

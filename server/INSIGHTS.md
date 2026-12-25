@@ -8,6 +8,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 
 ## Patterns
 - 2026-12-02 · Renaming a column (drop old + add new) with `pnpm db:generate` works non-interactively when done in two generates: first add the new columns (only ADD COLUMN), then remove the old one in the schema and generate again (DROP COLUMN) — a single generate would ask drizzle-kit's interactive rename question. Evidence: `server/src/db/migrations/0013_lethal_whirlwind.sql`, `0014_jittery_starfox.sql` (pr_intent.intent → summary)
+- 2026-12-25 · A screen that adds up run costs must await `priceBook.ensureLoaded()` first; `estimate` alone uses only the fallback table until the live price list arrives, so the first request after a start would show other totals than the next. Evidence: `server/src/platform/price-book.ts` (`ensureLoaded`), `server/src/modules/agent-performance/compose.ts`
 
 ## Mistakes
 
@@ -38,6 +39,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 - 2026-12-12 · Blast radius endpoints come only from the caller file's own `file_facts` (no BFS on the read path), and `extractEndpoints` matches only `app|router|fastify|server|api.VERB('/path')` — routes registered as `r.get(...)` via `withTypeProvider` (smart-diff, intent) are never detected, so a demo/test fixture needs a helper called directly from a file using `app.get(...)` (e.g. `settings/routes.ts` calling `rowsToSettings`). Evidence: `server/src/adapters/codeindex/extract.ts` (`extractEndpoints` verbRe), `server/src/modules/repo-intel/service.ts` (`tryPersistentBlast` getFileFacts)
 - 2026-12-20 · Do not read 202 from `POST /repos/:id/resync` as "the resync started" — the route swallows enqueue errors and answers 202 with `{status:"accepted", degraded:true, reason:"no_handler"}`, so clients must check `degraded`. Evidence: `server/src/modules/repo-intel/routes.ts` (`/repos/:id/resync`)
 - 2026-12-20 · `GET /pulls/:id` refreshes files, commits, body and diff stats from GitHub but never writes `pull_requests.head_sha`; only the PR list sync (`GET /repos/:id/pulls` upsert) updates it — so a feature that compares a cached SHA with the stored head can see files of a newer commit than the stored head. Evidence: `server/src/modules/pulls/routes.ts` (`.set({ body, additions, deletions, filesCount })` vs `onConflictDoUpdate` set `headSha`)
+- 2026-12-25 · `reviews-project-context.it.test.ts` fails at random (`r.trace` undefined, 3 different cases per run) in the full integration suite but passes alone: `waitForPrRuns` waits for the run status, while the executor writes the trace after `completeAgentRun` — wait for the trace row too before asserting on it; the failure also happens on unchanged `main`. Evidence: `server/test/helpers/runs.ts` (`waitForPrRuns`), `server/src/modules/reviews/run-executor.ts` (`saveRunTrace`)
 
 ## Open Questions
 
