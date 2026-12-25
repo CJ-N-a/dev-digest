@@ -203,3 +203,186 @@ describe("DiffTab", () => {
     expect(screen.queryByText("Rationale of Null deref")).not.toBeInTheDocument();
   });
 });
+
+describe("DiffTab: jump from the PR Brief (AC-13, AC-16)", () => {
+  const BIG = "src/big.ts";
+  const bigPatch = `@@ -0,0 +1,3 @@\n+big-one\n+big-two\n+big-three`;
+  const FOCUS_FILES: PrFile[] = [...FILES, { path: BIG, additions: 300, deletions: 0, patch: bigPatch }];
+  const FOCUS_SMART: SmartDiff = {
+    ...SMART,
+    groups: [{ role: "core", files: [sf("src/b.ts"), sf("src/a.ts"), sf(BIG)] }, ...SMART.groups.slice(1)],
+  };
+  let scrolled: Element[];
+
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    api.get.mockImplementation(async (url: string) => {
+      if (url === "/pulls/p1/comments") return [];
+      if (url === "/pulls/p1/reviews") return [];
+      if (url === "/pulls/p1/smart-diff") return FOCUS_SMART;
+      throw new Error(`unexpected GET ${url}`);
+    });
+  });
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  const mountFocus = (focus: { file: string; line: number | null } | null) =>
+    renderWithProviders(
+      <DiffTab prId="p1" filesCount={7} additions={318} deletions={0} files={FOCUS_FILES} headSha="abc" focus={focus} />,
+    );
+
+  it("a file in the collapsed Docs group: the group opens, the card is open and scrolled into view", async () => {
+    mountFocus({ file: "README.md", line: 1 });
+    expect(await screen.findByText("readme text")).toBeInTheDocument();
+    const docs = screen.getAllByRole("button").find((b) => b.textContent?.includes("Docs"))!;
+    expect(docs).toHaveAttribute("aria-expanded", "true");
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toContainElement(screen.getByText("readme text"));
+  });
+
+  it("only the focused group opens; the Boilerplate group stays collapsed", async () => {
+    mountFocus({ file: "README.md", line: null });
+    await screen.findByText("readme text");
+    const boiler = screen.getAllByRole("button").find((b) => b.textContent?.includes("Boilerplate"))!;
+    expect(boiler).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("lock text")).not.toBeInTheDocument();
+  });
+
+  it("a file over 200 changed lines starts collapsed without a jump", async () => {
+    mountFocus(null);
+    await screen.findByText(BIG);
+    expect(screen.queryByText("big-one")).not.toBeInTheDocument();
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("a file over 200 changed lines opens and scrolls when it is the target", async () => {
+    mountFocus({ file: BIG, line: 2 });
+    expect(await screen.findByText("big-one")).toBeInTheDocument();
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toContainElement(screen.getByText("big-two"));
+  });
+
+  it("AC-16: a target file that is not in the diff shows the message with its path", async () => {
+    mountFocus({ file: "src/caller-only.ts", line: null });
+    await screen.findByText("Business logic — read this first");
+    const msg = screen.getByText(/File not in this PR's diff/);
+    expect(msg).toHaveTextContent("File not in this PR's diff: src/caller-only.ts");
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("no message when the target file is in the diff", async () => {
+    mountFocus({ file: "src/a.ts", line: 2 });
+    await screen.findByText("Business logic — read this first");
+    expect(screen.queryByText(/File not in this PR's diff/)).not.toBeInTheDocument();
+  });
+});
+
+describe("DiffTab: scroll to the line of the focus item (AC-14, AC-17)", () => {
+  const MIXED = "src/mixed.ts";
+  // new side: ctx = 1, added = 2, tail = 3; the removed line has no new-side number
+  const MIXED_PATCH = "@@ -1,3 +1,3 @@\n ctx-line\n-gone-line\n+added-line\n tail-line";
+  const BIG = "src/huge.ts";
+  const HUGE_PATCH = "@@ -0,0 +1,3 @@\n+huge-one\n+huge-two\n+huge-three";
+  const FILES2: PrFile[] = [
+    { path: MIXED, additions: 1, deletions: 1, patch: MIXED_PATCH },
+    { path: BIG, additions: 300, deletions: 0, patch: HUGE_PATCH },
+  ];
+  const SMART2: SmartDiff = {
+    groups: [{ role: "core", files: [sf(MIXED), sf(BIG)] }],
+    split_suggestion: { too_big: false, total_lines: 301, proposed_splits: [] },
+  };
+  let calls: { el: Element; opts: ScrollIntoViewOptions | undefined }[];
+
+  beforeEach(() => {
+    calls = [];
+    Element.prototype.scrollIntoView = function (this: Element, opts?: boolean | ScrollIntoViewOptions) {
+      calls.push({ el: this, opts: typeof opts === "object" ? opts : undefined });
+    };
+    api.get.mockImplementation(async (url: string) => {
+      if (url === "/pulls/p1/comments") return [];
+      if (url === "/pulls/p1/reviews") return [];
+      if (url === "/pulls/p1/smart-diff") return SMART2;
+      throw new Error(`unexpected GET ${url}`);
+    });
+  });
+  afterEach(() => {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  const mountAt = (focus: { file: string; line: number | null } | null) =>
+    renderWithProviders(
+      <DiffTab prId="p1" filesCount={2} additions={301} deletions={1} files={FILES2} headSha="abc" focus={focus} />,
+    );
+  const rowOf = (text: string) => screen.getByText(text).closest("[data-new-line]") as HTMLElement | null;
+
+  it("rows with a new-side number carry data-new-line; a removed line has none", async () => {
+    mountAt(null);
+    await screen.findByText("ctx-line");
+    expect(rowOf("ctx-line")).toHaveAttribute("data-new-line", "1");
+    expect(rowOf("added-line")).toHaveAttribute("data-new-line", "2");
+    expect(rowOf("tail-line")).toHaveAttribute("data-new-line", "3");
+    expect(rowOf("gone-line")).toBeNull();
+  });
+
+  it("AC-14: the row of the focused line is scrolled into view, centred, not the card", async () => {
+    mountAt({ file: MIXED, line: 3 });
+    await screen.findByText("tail-line");
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.el).toBe(rowOf("tail-line"));
+    expect(calls[0]!.el).toHaveAttribute("data-new-line", "3");
+    expect(calls[0]!.opts).toEqual({ block: "center" });
+  });
+
+  it("AC-14: a different line picks a different row", async () => {
+    mountAt({ file: MIXED, line: 1 });
+    await screen.findByText("ctx-line");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.el).toBe(rowOf("ctx-line"));
+  });
+
+  it("AC-17: a line that is not shown scrolls to the top of the file card", async () => {
+    mountAt({ file: MIXED, line: 99 });
+    await screen.findByText("tail-line");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const el = calls[0]!.el;
+    expect(el.hasAttribute("data-new-line")).toBe(false);
+    expect(el).toContainElement(screen.getByText(MIXED));
+    expect(el).toContainElement(screen.getByText("tail-line"));
+    expect(calls[0]!.opts).toEqual({ block: "start" });
+  });
+
+  it("AC-17: a removed-only line number is not a shown new-side line, so the card top is used", async () => {
+    // line 4 does not exist on the new side (the file has new lines 1-3)
+    mountAt({ file: MIXED, line: 4 });
+    await screen.findByText("tail-line");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.el.hasAttribute("data-new-line")).toBe(false);
+  });
+
+  it("a focus without a line scrolls to the top of the card", async () => {
+    mountAt({ file: MIXED, line: null });
+    await screen.findByText("tail-line");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.el.hasAttribute("data-new-line")).toBe(false);
+    expect(calls[0]!.opts).toEqual({ block: "start" });
+  });
+
+  it("AC-14: a collapsed card (over 200 changed lines) opens, then scrolls to the focused row", async () => {
+    mountAt({ file: BIG, line: 2 });
+    expect(await screen.findByText("huge-two")).toBeInTheDocument();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.el).toBe(rowOf("huge-two"));
+    expect(calls[0]!.el).toHaveAttribute("data-new-line", "2");
+  });
+
+  it("no focus: nothing scrolls", async () => {
+    mountAt(null);
+    await screen.findByText("tail-line");
+    expect(calls).toHaveLength(0);
+  });
+});

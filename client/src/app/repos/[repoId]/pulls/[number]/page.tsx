@@ -65,7 +65,28 @@ export default function PRDetailPage() {
     else sp.set(key, val);
     router.replace(`/repos/${repoId}/pulls/${number}${sp.toString() ? `?${sp.toString()}` : ""}`);
   };
-  const setTab = (t: string) => setParam("tab", t);
+  const focusFile = search.get("file");
+  const focusLineRaw = Number(search.get("line"));
+  const focus = focusFile
+    ? { file: focusFile, line: Number.isInteger(focusLineRaw) && focusLineRaw >= 1 ? focusLineRaw : null }
+    : null;
+  // A tab switch drops the jump target so it does not follow the user around.
+  const setTab = (t: string) => {
+    const sp = new URLSearchParams(search.toString());
+    sp.set("tab", t);
+    sp.delete("file");
+    sp.delete("line");
+    router.replace(`/repos/${repoId}/pulls/${number}?${sp.toString()}`);
+  };
+  // Opens Files changed at a file (and line) in one URL update.
+  const openDiffAt = (file: string, line: number | null) => {
+    const sp = new URLSearchParams(search.toString());
+    sp.set("tab", "diff");
+    sp.set("file", file);
+    if (line == null) sp.delete("line");
+    else sp.set("line", String(line));
+    router.replace(`/repos/${repoId}/pulls/${number}?${sp.toString()}`);
+  };
 
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = reviews ?? [];
@@ -134,7 +155,7 @@ export default function PRDetailPage() {
       />
 
       <div style={{ padding: "24px 32px 44px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 1080, margin: "0 auto" }}>
-        {tab === "overview" && <OverviewTab prId={prId} repoId={repoId} prBody={pr.body} />}
+        {tab === "overview" && <OverviewTab prId={prId} repoId={repoId} prBody={pr.body} onOpenFile={openDiffAt} />}
 
         {tab === "findings" && (
           <FindingsTab
@@ -171,6 +192,7 @@ export default function PRDetailPage() {
             canComment={pr.status === "open"}
             repoFullName={repoFullName}
             headSha={pr.head_sha}
+            focus={focus}
           />
         )}
       </div>

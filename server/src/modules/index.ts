@@ -13,6 +13,7 @@ import intent from './intent/routes.js';
 import smartDiff from './smart-diff/routes.js';
 import blast from './blast/routes.js';
 import projectContext from './project-context/routes.js';
+import brief from './brief/routes.js';
 import agentPerformance from './agent-performance/routes.js';
 
 /**
@@ -43,5 +44,6 @@ export const modules: Record<string, FastifyPluginAsync> = {
   smartDiff,
   blast,
   projectContext,
+  brief,
   agentPerformance,
 };

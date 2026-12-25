@@ -28,6 +28,8 @@ interface DiffTabProps {
   canComment?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Jump target from the PR Brief (`?file=&line=`). */
+  focus?: { file: string; line: number | null } | null;
 }
 
 export function DiffTab({
@@ -39,8 +41,11 @@ export function DiffTab({
   canComment,
   repoFullName,
   headSha,
+  focus,
 }: DiffTabProps) {
   const t = useTranslations("prReview");
+  const tb = useTranslations("brief");
+  const focusMissing = !!focus && !files.some((f) => f.path === focus.file);
   const { data: comments } = usePrComments(prId);
   const { data: reviews } = usePrReviews(prId);
   const smart = useSmartDiff(prId);
@@ -80,7 +85,7 @@ export function DiffTab({
     outsideTitle: found.outsideTitle,
   };
 
-  const flat = <DiffViewer files={files} commenting={commenting} annotations={annotations} />;
+  const flat = <DiffViewer files={files} commenting={commenting} annotations={annotations} focus={focus} />;
   let body: React.ReactNode;
   if (order === "original" || smart.isError) {
     body = flat;
@@ -98,6 +103,7 @@ export function DiffTab({
             showCounter={found.hasReview}
             commenting={commenting}
             annotations={annotations}
+            focus={focus}
           />
         ))}
       </div>
@@ -123,6 +129,11 @@ export function DiffTab({
         }}
       />
       {reviews && !found.hasReview && <div style={s.noReview}>{t("smartDiff.noReviewYet")}</div>}
+      {focusMissing && focus && (
+        <div role="status" style={s.notInDiff}>
+          {tb("fileNotInDiff")}: <span className="mono">{focus.file}</span>
+        </div>
+      )}
       {body}
     </section>
   );

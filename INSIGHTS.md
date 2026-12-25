@@ -8,6 +8,7 @@ Hygiene: monthly `/engineering-insights review` (logged under Review log); split
 
 ## Patterns
 - 2026-12-12 · Record homework demo videos headlessly with `agent-browser record start <file.mp4>` (ffmpeg from Homebrew) and add captions by injecting a fixed overlay div through `agent-browser eval` after every `open` — it produced a 1:46 captioned HW-04 video with no manual screen capture; links with `target=_blank` must be clicked same-tab (remove `target`) because only the active tab is recorded. Evidence: HW-04 session (`record.sh` in the scratchpad), `agent-browser record --help`
+- 2026-12-20 · Run a cross-model (non-Claude) plan review straight through OpenRouter with `OPENROUTER_API_KEY` from `~/.devdigest/secrets.json`: send spec + plan + a review prompt with curl (auth header in a chmod-600 file passed as `-H @file`, deleted after); the python.org Python 3.10 here fails HTTPS with CERTIFICATE_VERIFY_FAILED, so do not use urllib — openai/gpt-5 on a 70 KB spec+plan took ~20K in / 12K out tokens, $0.14. Evidence: HW-05 session, `specs/plans/2026-12-20-pr-brief.review.md`
 
 ## Mistakes
 - 2026-11-23 · Drop `2>/dev/null` and other redirects from read-only Bash commands that mention an INSIGHTS file — protect-insights.py treats any `>` as a write and blocks the whole command; split the command instead. Evidence: `.claude/hooks/protect-insights.py` (Bash regex)

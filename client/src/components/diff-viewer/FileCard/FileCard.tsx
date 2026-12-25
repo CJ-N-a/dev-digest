@@ -36,16 +36,38 @@ export function FileCard({
   file,
   commenting,
   annotations,
+  focused,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   annotations?: DiffAnnotationApi;
+  /** Set only on the card a jump targets: it opens and scrolls into view. */
+  focused?: { line: number | null };
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    !!focused || (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const isFocused = !!focused;
+  const focusedLine = focused?.line ?? null;
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
+  React.useEffect(() => {
+    if (isFocused) setOpen(true);
+  }, [isFocused, focusedLine]);
+  // Runs after the body is rendered (also after a closed card opens), so the
+  // target row exists. Rows are matched by number, not by a selector built from input.
+  React.useEffect(() => {
+    if (!isFocused || !open) return;
+    let target: Element | undefined;
+    if (focusedLine !== null) {
+      target = Array.from(cardRef.current?.querySelectorAll("[data-new-line]") ?? []).find(
+        (el) => Number(el.getAttribute("data-new-line")) === focusedLine
+      );
+    }
+    const el = (target ?? cardRef.current) as HTMLElement | null | undefined;
+    el?.scrollIntoView?.({ block: target ? "center" : "start" });
+  }, [isFocused, focusedLine, open, lines]);
 
   // Group this file's comments into threads, then split into ones we can anchor
   // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
@@ -73,7 +95,7 @@ export function FileCard({
     : 0;
 
   return (
-    <div style={s.fileCard}>
+    <div ref={cardRef} style={s.fileCard}>
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />

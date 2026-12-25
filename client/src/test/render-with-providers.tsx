@@ -13,13 +13,14 @@ import prReview from "../../messages/en/prReview.json";
 import shell from "../../messages/en/shell.json";
 import blast from "../../messages/en/blast.json";
 import context from "../../messages/en/context.json";
+import brief from "../../messages/en/brief.json";
 import agentPerformance from "../../messages/en/agentPerformance.json";
 
 export function renderWithProviders(ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>
-      <NextIntlClientProvider locale="en" messages={{ skills, agents, conventions, prReview, shell, blast, context, agentPerformance }}>
+      <NextIntlClientProvider locale="en" messages={{ skills, agents, conventions, prReview, shell, blast, context, brief, agentPerformance }}>
         <ToastProvider>{children}</ToastProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>
