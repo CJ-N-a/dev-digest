@@ -7,11 +7,11 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button, EmptyState, ErrorState, Icon, Skeleton } from "@devdigest/ui";
+import { StatCard } from "@/components/stat-card";
 import { useSkillStats } from "@/lib/hooks/skills";
 import { useUnsavedChanges } from "@/app/skills/_lib/unsaved-changes";
 import { acceptColor, formatRate, NO_VALUE } from "@/app/skills/_lib/stats-format";
 import { CategoryDonut } from "./_components/CategoryDonut";
-import { StatCard } from "./_components/StatCard";
 import { hasRuns } from "./helpers";
 import { s } from "./styles";
 

@@ -1,32 +1,94 @@
 {
   "title": "Agent Performance",
-  "subtitle": "Accept-rate is the headline quality signal · cost shown as a breakdown",
+  "subtitle": "Which agents earn their keep — accept rate is the quality signal",
+  "breadcrumb": "Global",
+  "loading": "Loading agent performance",
   "loadError": "Could not load agent performance.",
+  "period": {
+    "label": "Period",
+    "1d": "1 day",
+    "30d": "30 days",
+    "custom": "Custom range",
+    "from": "From",
+    "to": "To",
+    "sentence": { "1d": "the last 24 hours", "30d": "the last 30 days" },
+    "error": {
+      "order": "The end date is before the start date. Still showing the previous period.",
+      "tooLong": "Choose at most 366 days. Still showing the previous period."
+    }
+  },
+  "cost": {
+    "estimated": "Estimated by DevDigest",
+    "uncosted": "{count, plural, one {# finished run without a known cost is not included} other {# finished runs without a known cost are not included}}",
+    "note": "Costs are DevDigest estimates: tokens × the current price of the model. No billing data is connected, so these are not reconciled amounts."
+  },
+  "decisions": "{accepted} of {count, plural, one {# decision} other {# decisions}}",
+  "noDecisions": "0 decisions",
+  "smallSample": "small sample",
+  "smallSampleHint": "Fewer than {min} decisions. Too few to compare agents.",
   "summary": {
     "totalRuns": "Total runs",
-    "avgAcceptRate": "Avg accept-rate",
+    "allStatuses": "All statuses, {period}",
     "totalCost": "Total cost",
-    "mostActive": "Most active"
-  },
-  "costByAgent": "Cost by agent",
-  "costByModel": "Cost by model",
-  "noCost": "No cost recorded yet.",
-  "sort": {
-    "acceptRate": "accept-rate",
-    "runs": "runs",
-    "cost": "cost"
+    "costUp": "{amount} more than in the previous period",
+    "costDown": "{amount} less than in the previous period",
+    "costSame": "Same as in the previous period",
+    "avgAcceptRate": "Avg accept rate",
+    "mostActive": "Most-active agent",
+    "mostActiveNote": "{runs, plural, one {# run} other {# runs}} · {rate} accept rate"
   },
   "table": {
+    "title": "Agents",
     "agent": "Agent",
-    "accept": "Accept",
     "runs": "Runs",
+    "avgCost": "Avg cost",
+    "avgDuration": "Avg duration",
+    "acceptRate": "Accept rate",
+    "lastRun": "Last run",
+    "view": "View",
+    "viewAgent": "View stats of {name}",
+    "details": "Details of {name}",
+    "noRuns": "No runs in this period",
+    "deletedAgents": "Deleted agents",
+    "trend": {
+      "up": "Higher than in the previous period",
+      "down": "Lower than in the previous period",
+      "flat": "Same as in the previous period"
+    }
+  },
+  "details": {
     "findings": "Findings",
-    "cost": "Cost",
-    "trend": "Trend"
+    "accepted": "Accepted",
+    "dismissed": "Dismissed",
+    "undecided": "Undecided",
+    "severity": "Findings by severity",
+    "runsByStatus": "Runs by status",
+    "totalCost": "Total cost (estimated)"
+  },
+  "severity": { "CRITICAL": "Critical", "WARNING": "Warning", "SUGGESTION": "Suggestion" },
+  "breakdown": {
+    "title": "Cost breakdown",
+    "byAgent": "By agent",
+    "byModel": "By model",
+    "total": "Total {amount}",
+    "empty": "No run in this period has a known cost."
   },
   "empty": {
-    "title": "No agent runs yet",
-    "body": "Run a review (manually) to populate per-agent performance."
+    "title": "No agent runs in {period}",
+    "body": "Choose a longer period, or run a review on a pull request."
   },
-  "perAgent": "Per-agent"
+  "stats": {
+    "loading": "Loading stats",
+    "loadError": "Could not load the stats of this agent.",
+    "runs": "Runs",
+    "acceptRate": "Accept rate",
+    "totalCost": "Total cost",
+    "avgCost": "Avg cost",
+    "avgCostNote": "Per run, over {count, plural, one {# run} other {# runs}} with a known cost",
+    "avgDuration": "Avg duration",
+    "avgDurationNote": "Finished runs only",
+    "lastRun": "Last run",
+    "emptyTitle": "No runs in {period}",
+    "emptyBody": "This agent did not run in this period. Choose a longer one."
+  }
 }
